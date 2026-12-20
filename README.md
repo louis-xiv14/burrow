@@ -6,7 +6,7 @@ Hopper sits in the corner of your screen while you work with Claude, Codex, Curs
 
 In Claude Code, Burrow is **100% passive: it listens to Claude Code's hooks and never uses a single token.**
 
-<!-- demo GIF goes here -->
+<p align="center"><img src="docs/demo.gif" width="800" alt="Hopper, a pixel kangaroo, acts out what Claude Code is doing: reading a file, writing code, running tests, asking to approve git push, then celebrating when the task is done."></p>
 
 ## What Hopper does
 
