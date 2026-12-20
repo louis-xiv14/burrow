@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burrow · Mission Control</title>
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="icon" href="/assets/logo-256.png" type="image/png">
+<style>
+  body { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 16px; gap: 10px; }
+  header { width: 100%; max-width: 1152px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 26px; margin: 0 8px 0 0; font-weight: 400; color: var(--accent); }
+  #tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  #tabs .btn.on { border-color: var(--accent); color: var(--accent); }
+  .wrap { position: relative; width: 100%; max-width: 1152px; }
+  canvas#stage { width: 100%; display: block; border: 2px solid var(--line); background: #000; }
+  #perm { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); width: min(560px, 92%); background: var(--panel); border: 3px solid var(--bad); padding: 12px 14px; display: none; box-shadow: 0 0 0 4px #000; }
+  #perm.show { display: block; }
+  #perm .title { color: var(--bad); font-size: 22px; }
+  #perm .cmd { background: #000; padding: 6px 8px; margin: 8px 0; color: #fde68a; word-break: break-all; font-size: 18px; }
+  #perm .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #perm .bar { height: 4px; background: #1f2937; margin-top: 8px; }
+  #perm .bar i { display: block; height: 100%; background: var(--bad); }
+  footer { width: 100%; max-width: 1152px; display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/assets/logo-256.png" alt="" width="32" height="32" class="pix" style="vertical-align:-7px;margin-right:8px">Burrow</h1>
+  <div id="tabs" role="tablist" data-i18n-aria="mc.sessionsAria"></div>
+  <button class="btn ghost" id="snd" aria-pressed="false"></button>
+  <span><span class="dot" id="dot"></span><span id="conn" data-i18n="mc.connecting">Connecting…</span></span>
+</header>
+<div class="wrap">
+  <canvas id="stage" class="pix" data-i18n-aria="mc.sceneAria"></canvas>
+  <div id="perm" role="alertdialog" aria-live="assertive" aria-labelledby="ptitle">
+    <div class="title" id="ptitle" data-i18n="mc.asks">Claude needs your approval</div>
+    <div class="cmd" id="pcmd"></div>
+    <div class="row">
+      <button class="btn ok" id="pallow" data-i18n="pet.allow">Allow</button>
+      <button class="btn ok" id="palways" data-i18n="mc.alwaysAllow">Always allow</button>
+      <button class="btn bad" id="pdeny" data-i18n="pet.deny">Deny</button>
+      <span class="muted" id="pleft"></span>
+    </div>
+    <div class="bar"><i id="pbar"></i></div>
+  </div>
+</div>
+<footer>
+  <span id="info" data-i18n="mc.tagline"></span>
+  <span id="queue"></span>
+</footer>
+<script type="module" src="/assets/mc.js"></script>
+</body>
+</html>

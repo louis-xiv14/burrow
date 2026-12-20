@@ -1,0 +1,28 @@
+{
+  "name": "@burrow/core",
+  "version": "0.5.0",
+  "description": "Burrow daemon: receives Claude Code HTTP hooks, tracks sessions, broadcasts stage state over WebSocket.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "burrowd": "dist/bin.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test \"dist/__tests__/*.test.js\"",
+    "start": "node dist/bin.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

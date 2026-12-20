@@ -1,0 +1,11 @@
+{
+  "name": "@burrow/pet-electron",
+  "private": true,
+  "version": "0.5.0",
+  "description": "Floating Hopper for Windows and Linux (macOS uses packages/pet-macos).",
+  "main": "main.cjs",
+  "license": "MIT",
+  "dependencies": {
+    "electron": "^39.0.0"
+  }
+}

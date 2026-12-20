@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burrow</title>
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="icon" href="/assets/logo-256.png" type="image/png">
+<style>
+  body { width: 100%; min-height: 100vh; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--panel); }
+  nav { display: flex; gap: 4px; }
+  nav button { flex: 1; }
+  nav button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+  section { display: flex; flex-direction: column; gap: 8px; }
+  canvas { width: 100%; border: 2px solid var(--line); background: #000; }
+  .card { border: 2px solid var(--line); padding: 8px 10px; background: #07090f; }
+  .perm { border-color: var(--bad); }
+  .perm .cmd { color: #fde68a; word-break: break-all; margin: 4px 0 8px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); }
+  label.inline { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+  input[type=number], select { background: #000; border: 2px solid #334155; padding: 4px 8px; width: 100%; }
+  fieldset { border: 2px solid var(--line); padding: 6px 10px 8px; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  legend { color: var(--muted); padding: 0 4px; }
+  h2 { font-size: 20px; font-weight: 400; margin: 4px 0 0; color: var(--accent); }
+  .big { font-size: 22px; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .head b { font-weight: 400; color: var(--accent); font-size: 24px; }
+</style>
+</head>
+<body>
+<div class="head"><b><img src="/assets/logo-256.png" alt="" width="28" height="28" class="pix" style="vertical-align:-6px;margin-right:6px">Burrow</b><span><span class="dot" id="dot"></span><span id="conn">…</span></span></div>
+<nav role="tablist">
+  <button class="btn" role="tab" id="t-home" aria-controls="home" aria-selected="true" data-i18n="app.tabHome">Home</button>
+  <button class="btn" role="tab" id="t-look" aria-controls="look" aria-selected="false" data-i18n="app.tabLook">Customize</button>
+  <button class="btn" role="tab" id="t-set" aria-controls="set" aria-selected="false" data-i18n="app.tabSet">Settings</button>
+</nav>
+
+<section id="home" role="tabpanel" aria-labelledby="t-home">
+  <canvas id="mini" class="pix" data-i18n-aria="app.live"></canvas>
+  <div class="card" id="now"><span class="muted" data-i18n="app.noSession"></span></div>
+  <div id="perms"></div>
+  <button class="btn big" id="openmc" data-i18n="app.openMc">Open Mission Control</button>
+  <div class="muted" data-i18n="app.explain"></div>
+</section>
+
+<section id="look" role="tabpanel" aria-labelledby="t-look" hidden>
+  <canvas id="preview" class="pix" data-i18n-aria="app.preview"></canvas>
+  <h2>Mission Control</h2>
+  <label><span data-i18n="app.layout">Layout</span>
+    <select id="a-layout"><option value="full" data-i18n="app.layoutFull"></option><option value="scene" data-i18n="app.layoutScene"></option></select>
+  </label>
+  <label class="inline"><input type="checkbox" id="a-marquee"> <span data-i18n="app.marquee"></span></label>
+  <label class="inline"><input type="checkbox" id="a-prompt"> <span data-i18n="app.showPrompt"></span></label>
+  <div class="muted" data-i18n="app.showPromptHelp"></div>
+  <label class="inline"><input type="checkbox" id="a-tags"> <span data-i18n="app.tags"></span></label>
+  <fieldset id="a-dash"><legend data-i18n="app.dashRows"></legend></fieldset>
+  <h2 data-i18n="app.decor"></h2>
+  <label><span data-i18n="app.fur"></span>
+    <select id="a-fur"><option value="roux" data-i18n="fur.roux"></option><option value="gris" data-i18n="fur.gris"></option><option value="beige" data-i18n="fur.beige"></option><option value="chocolat" data-i18n="fur.chocolat"></option></select>
+  </label>
+  <label><span data-i18n="app.wall"></span>
+    <select id="a-wall"><option value="prune" data-i18n="wall.prune"></option><option value="nuit" data-i18n="wall.nuit"></option><option value="sapin" data-i18n="wall.sapin"></option><option value="brique" data-i18n="wall.brique"></option><option value="creme" data-i18n="wall.creme"></option></select>
+  </label>
+  <label class="inline"><input type="checkbox" id="c-xmas"> <span data-i18n="app.xmas"></span></label>
+  <div class="err" id="aerr" role="alert"></div>
+</section>
+
+<section id="set" role="tabpanel" aria-labelledby="t-set" hidden>
+  <label class="inline"><input type="checkbox" id="c-autoOpen"> <span data-i18n="app.autoOpen"></span></label>
+  <div class="row">
+    <label><span data-i18n="app.toolsBefore"></span> <input type="number" id="c-tools" min="1" max="50"></label>
+    <label><span data-i18n="app.secsBefore"></span> <input type="number" id="c-secs" min="5" max="3600"></label>
+  </div>
+  <label><span data-i18n="app.cards"></span>
+    <select id="c-cards"><option value="summary" data-i18n="app.cardsSummary"></option><option value="all" data-i18n="app.cardsAll"></option><option value="off" data-i18n="app.cardsOff"></option></select>
+  </label>
+  <label class="inline"><input type="checkbox" id="c-perm"> <span data-i18n="app.perm"></span></label>
+  <label><span data-i18n="app.permTime"></span> <input type="number" id="c-ptime" min="5" max="120"></label>
+  <label class="inline"><input type="checkbox" id="c-sounds"> <span data-i18n="app.sounds"></span>
+  </label>
+  <label><span data-i18n="app.language"></span>
+    <select id="c-locale"></select></label>
+  <label class="inline" id="login-row" hidden><input type="checkbox" id="c-login"> <span data-i18n="app.login"></span></label>
+  <div class="err" id="serr" role="alert"></div>
+  <div class="muted" id="ver"></div>
+</section>
+<script type="module" src="/assets/app.js"></script>
+</body>
+</html>

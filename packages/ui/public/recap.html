@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title data-i18n-doc="recap.pageTitle">Burrow</title>
+<link rel="icon" href="/assets/logo-256.png" type="image/png">
+<style>
+  @font-face { font-family: VT323; src: url("/assets/vt323.woff2") format("woff2"); }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #070b16; color: #e5e7eb; font: 20px VT323, Menlo, monospace; }
+  main { display: grid; gap: 14px; justify-items: center; padding: 24px; }
+  canvas { image-rendering: pixelated; max-width: 96vw; height: auto; border-radius: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button, select { font: inherit; font-size: 22px; background: #1e293b; color: #f1f5f9; border: 2px solid #334155; padding: 6px 16px; cursor: pointer; }
+  button.main { background: #16a34a; border-color: #22c55e; }
+  #msg { color: #94a3b8; min-height: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="card" width="1200" height="675"></canvas>
+  <div class="row">
+    <select id="day" data-i18n-aria="recap.dayAria"></select>
+    <button class="main" id="dl" data-i18n="recap.download"></button>
+    <button id="copy" data-i18n="recap.copy"></button>
+  </div>
+  <div id="msg"></div>
+</main>
+<script type="module" src="/assets/recap.js"></script>
+</body>
+</html>
