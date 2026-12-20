@@ -8,6 +8,14 @@ In Claude Code, Burrow is **100% passive: it listens to Claude Code's hooks and 
 
 <p align="center"><img src="docs/demo.gif" width="800" alt="Hopper, a pixel kangaroo, acts out what Claude Code is doing: reading a file, writing code, running tests, asking to approve git push, then celebrating when the task is done."></p>
 
+## Themes
+
+<p align="center"><img src="docs/winter.gif" width="720" alt="Winter night theme: pixel stars, shooting stars, snow settling on the window and Santa's sleigh crossing the sky."></p>
+
+- **Winter night** (December to February): pixel stars, shooting stars and meteor showers, Santa's sleigh now and then, and snow that settles on the boxes of the app you code in. Your cursor blows it away; clicks go straight through.
+- **Christmas**: Hopper wears a Santa hat from December 1 to January 5.
+- More themes are on the way. Turn the winter night off with `"snow": "off"` in `~/.burrow/config.json`.
+
 ## What Hopper does
 
 - **Acts out every step**: reading, searching, writing, running commands, thinking, waiting for you.
