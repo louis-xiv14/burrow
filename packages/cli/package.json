@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "tsc -p tsconfig.json && node --test \"dist/__tests__/*.test.js\""
+    "test": "tsc -p tsconfig.json && node ../../scripts/run-tests.mjs dist/__tests__"
   },
   "dependencies": {
     "@burrow/core": "*"

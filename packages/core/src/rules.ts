@@ -4,7 +4,7 @@
 //   "Read" / "Grep"     a whole tool
 //   "Edit(src/**)"      a file, relative to the project
 // Some commands are never allowed by a rule, whatever you wrote: Hopper always asks you for those.
-import { isAbsolute, relative, resolve } from "node:path";
+import { posix, win32 } from "node:path";
 import { homedir } from "node:os";
 
 export interface RuleSet { allow: string[]; deny: string[] }
@@ -38,6 +38,12 @@ const parse = (r: string) => {
   const m = /^\s*([A-Za-z_][\w.-]*)\s*(?:\((.*)\))?\s*$/.exec(r);
   return m ? { tool: m[1].toLowerCase(), pat: m[2]?.trim() } : null;
 };
+// Paths are compared with the right flavour (Windows or POSIX), always written with "/" afterwards.
+const flavour = (...p: string[]) => (p.some((x) => /^[A-Za-z]:[\\/]|\\/.test(x)) ? win32 : posix);
+const isAbsolute = (p: string) => posix.isAbsolute(p) || win32.isAbsolute(p);
+const resolve = (base: string, p: string) => flavour(base, p).resolve(base, p);
+const relative = (from: string, to: string) => flavour(from, to).relative(from, to).replace(/\\/g, "/");
+
 /** "*" is anything in a command; in a file path it stops at "/", and "**" crosses folders. */
 const glob = (pat: string, s: string, file = false) => {
   const re = "^" + pat.split(/(\*\*\/?|\*)/).map((p) => (p.startsWith("**") ? "(?:.*/)?" + (p.endsWith("/") ? "" : ".*") : p === "*" ? (file ? "[^/]*" : ".*") : p.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))).join("") + "$";

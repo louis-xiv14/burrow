@@ -66,6 +66,9 @@ export async function restore(root: string, sha: string): Promise<{ safety: Chec
     }
     await git(["read-tree", sha], root, env);
     await git(["checkout-index", "-a", "-f"], root, env, 60000);
+    // refresh the real index's file info only (no content change): line-ending conversion on
+    // Windows would otherwise show restored files as modified
+    await git(["update-index", "-q", "--refresh"], root).catch(() => {});
     return { safety, written: wanted.size, removed };
   } finally {
     try { unlinkSync(index); } catch { /* not created */ }
