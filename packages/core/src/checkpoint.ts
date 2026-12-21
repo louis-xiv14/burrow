@@ -5,14 +5,24 @@
 // (and removes files the agent created), after saving the current state, so undo can be undone.
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { rmSync, unlinkSync } from "node:fs";
+import { existsSync, rmSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
 export interface Checkpoint { sha: string; ref: string; root: string; at: number }
 
 function git(args: string[], cwd: string, env: Record<string, string> = {}, timeout = 15000): Promise<string> {
-  return new Promise((ok, fail) => execFile("git", args, { cwd, timeout, maxBuffer: 64_000_000, env: { ...process.env, ...env, GIT_OPTIONAL_LOCKS: "0" }, windowsHide: true }, (e, out, err) => (e ? fail(new Error(String(err || e.message).trim())) : ok(String(out).trim()))));
+  // read-only commands don't take optional locks (so they never collide with the agent's git);
+  // the index refresh must write, so it does
+  const locks = args[0] === "update-index" ? {} : { GIT_OPTIONAL_LOCKS: "0" };
+  return new Promise((ok, fail) => execFile("git", args, { cwd, timeout, maxBuffer: 64_000_000, env: { ...process.env, ...env, ...locks }, windowsHide: true }, (e, out, err) => (e ? fail(new Error(String(err || e.message).trim())) : ok(String(out).trim()))));
+}
+
+function gitStdin(args: string[], cwd: string, env: Record<string, string>, input: string): Promise<string> {
+  return new Promise((ok, fail) => {
+    const p = execFile("git", args, { cwd, timeout: 60000, maxBuffer: 64_000_000, env: { ...process.env, ...env, GIT_OPTIONAL_LOCKS: "0" }, windowsHide: true }, (e, out, err) => (e ? fail(new Error(String(err || e.message).trim())) : ok(String(out).trim())));
+    p.stdin?.end(input);
+  });
 }
 
 export async function repoRoot(cwd: string): Promise<string | null> {
@@ -64,8 +74,12 @@ export async function restore(root: string, sha: string): Promise<{ safety: Chec
       if (!abs.startsWith(resolve(root) + sep)) continue;
       try { rmSync(abs, { force: true }); removed.push(f); } catch { /* already gone */ }
     }
+    // only rewrite what differs from the restore point (untouched files keep their bytes and dates)
+    const changed = new Set((await git(["diff", "--name-only", "-z", sha, "--", "."], root)).split("\0").filter(Boolean));
+    for (const f of wanted) if (!existsSync(resolve(root, f))) changed.add(f);
+    const paths = [...changed].filter((f) => wanted.has(f));
     await git(["read-tree", sha], root, env);
-    await git(["checkout-index", "-a", "-f"], root, env, 60000);
+    if (paths.length) await gitStdin(["checkout-index", "-f", "-z", "--stdin"], root, env, paths.join("\0") + "\0");
     // refresh the real index's file info only (no content change): line-ending conversion on
     // Windows would otherwise show restored files as modified
     await git(["update-index", "-q", "--refresh"], root).catch(() => {});
