@@ -47,7 +47,16 @@ const glob = (pat: string, s: string, file = false) => {
 /** Commands no rule can allow: they can destroy things outside the project or send your files away. */
 export function guard(command: string, cwd: string): string | undefined {
   const c = command.replace(/\s+/g, " ").trim();
-  if (/[`]|\$\(/.test(c)) return "runs a sub-command";
+  if (/[`]|\$\(|<\(|>\(/.test(c)) return "runs a sub-command";
+  if (/(^|[;&|]\s*|\s)(eval|exec|source|xargs)\b|\b(ba|z|da|k|fi)?sh\s+-c\b|\b(python3?|node|ruby|perl|php|deno|bun)\s+(-c|-e|--eval|-p)\b/.test(c)) return "runs code from a string";
+  if (/\bfind\b.*\s-(delete|exec|execdir|ok)\b/.test(c)) return "find that deletes or runs things";
+  // redirections and tee writing outside the project
+  for (const m of c.matchAll(/(?:>>?|\btee(?:\s+-a)?)\s*([^\s;&|]+)/g)) {
+    const p = (m[1] ?? "").replace(/^["']|["']$/g, "").replace(/^~(?=\/|$)/, homedir()).replace(/^\$HOME/, homedir());
+    if (!p || p === "/dev/null" || p.startsWith("&") || /^\/dev\/std(out|err)$/.test(p)) continue;
+    const rel = relative(cwd, isAbsolute(p) ? p : resolve(cwd, p));
+    if (rel.startsWith("..") || isAbsolute(rel)) return "writes outside the project";
+  }
   if (/(^|[;&|] *)sudo\b/.test(c)) return "uses sudo";
   if (/\b(curl|wget)\b[^|]*\|\s*(ba|z|da)?sh\b/.test(c)) return "pipes a download into a shell";
   if (/\bgit\s+push\b.*(\s-f\b|--force)/.test(c)) return "force-pushes";
@@ -70,7 +79,7 @@ export function guard(command: string, cwd: string): string | undefined {
 }
 
 /** Splits a chained command into its parts (&&, ||, ;, |). */
-const parts = (c: string) => c.split(/&&|\|\||;|\|/).map((s) => s.trim()).filter(Boolean);
+const parts = (c: string) => c.split(/&&|\|\||;|\||(?<![>&])&(?![>&])|\n/).map((s) => s.trim()).filter(Boolean);
 
 function matches(rule: string, tool: string, command: string | undefined, file: string | undefined, cwd: string, whole: boolean): boolean {
   const r = parse(rule);
