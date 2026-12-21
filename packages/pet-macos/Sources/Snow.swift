@@ -50,10 +50,14 @@ final class SnowController: NSObject, WKNavigationDelegate {
         return m == 12 || m == 1 || m == 2
     }
 
-    func configure(port: Int, setting: String) {
+    var scene = "auto"
+    func configure(port: Int, setting: String, scene: String = "auto") {
         self.port = port
         enabled = SnowController.wanted(setting)
-        if enabled && web.url == nil, let url = URL(string: "http://127.0.0.1:\(port)/snow") { web.load(URLRequest(url: url)) }
+        let sceneChanged = scene != self.scene
+        self.scene = scene
+        let q = scene.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "auto"
+        if enabled && (web.url == nil || sceneChanged), let url = URL(string: "http://127.0.0.1:\(port)/snow?scene=\(q)") { web.load(URLRequest(url: url)) }
         if !enabled { active = false; panel.orderOut(nil) }
         if enabled && monitor == nil {
             // Scrolling, clicking and typing change the layout: knock the snow off at once and
@@ -80,7 +84,7 @@ final class SnowController: NSObject, WKNavigationDelegate {
 
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
-            guard let self, self.enabled, let url = URL(string: "http://127.0.0.1:\(self.port)/snow") else { return }
+            guard let self, self.enabled, let url = URL(string: "http://127.0.0.1:\(self.port)/snow?scene=\(self.scene)") else { return }
             self.web.load(URLRequest(url: url))
         }
     }

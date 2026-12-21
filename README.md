@@ -40,6 +40,18 @@ https://github.com/user-attachments/assets/e2cf6e42-27b6-47be-9814-1ce42632ab58
 - **Seasonal events**: Hopper wears a Santa hat from December 1 to January 5. From December to February a winter night falls over the app you code in (Claude, your terminal, Cursor, VS Code…): pixel stars, shooting stars, Santa's sleigh now and then, and snow your cursor blows away. On macOS the snow settles on the window's boxes (with the Accessibility permission); on Windows, and on Linux with X11 and `xdotool`, it settles at the bottom of the window. Clicks go straight through. Turn it off with `"snow": "off"` in `~/.burrow/config.json`.
 - **Naps** when Claude is idle, wanders around, wakes up when you click him.
 
+## New in this version
+
+- **Stall detector**: Hopper looks around with a "?" then worries with a "!" when the agent goes quiet for too long, with a threshold that depends on what is running (a file read, an edit, a test suite…).
+- **Done notification** on your desktop for long tasks, so you can look away.
+- **Token count** per task and per day, read locally from Claude Code's transcript (still zero tokens).
+- **Ctrl+Alt+Y / Ctrl+Alt+N** answer permission requests from any app.
+- **Day history** in the recap, and **Share my day**: a 1200×630 card saved to Pictures, ready for X or Discord.
+- **Focus mode**: Hopper only shows up when something needs you.
+- **City skylines** under the winter night: Paris, New York or Tokyo, never in front of your message bar.
+- **Outfits** unlocked with levels (sunglasses, scarf, headphones, cap), **achievements** (night owl, early bird, streaks…), and **koala, wombat or cat** instead of the kangaroo.
+- **Time of day**: Hopper yawns after midnight and has his coffee in the morning.
+
 ## FAQ
 
 **What is Burrow?**

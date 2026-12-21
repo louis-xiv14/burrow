@@ -103,6 +103,10 @@ function fillSettings() {
   $("c-perm").checked = config.permissions.enabled;
   $("c-ptime").value = config.permissions.timeoutSec;
   $("c-sounds").checked = config.sounds;
+  const pt = config.pet || {};
+  $("h-animal").value = pt.animal || "kangaroo"; $("h-outfit").checked = pt.outfit !== false;
+  $("h-focus").checked = !!pt.focus; $("h-hotkeys").checked = pt.hotkeys !== false;
+  $("h-notify").value = config.notify || "long"; $("h-scene").value = config.scene || "auto";
   $("c-locale").value = LANGS.includes(config.locale) ? config.locale : "auto";
   setLocale(config.locale);
   for (const st of [stage, preview]) { st.configure(a); st.holidayEnabled = $("c-xmas").checked; }
@@ -135,6 +139,13 @@ $("c-cards").onchange = (e) => save({ chatCards: e.target.value });
 $("c-perm").onchange = (e) => save({ permissions: { ...config.permissions, enabled: e.target.checked } });
 num("c-ptime", 5, 120, (v) => ({ permissions: { ...config.permissions, timeoutSec: v } }));
 $("c-sounds").onchange = (e) => save({ sounds: e.target.checked });
+const savePet = (patch) => save({ pet: { ...config.pet, ...patch } });
+$("h-animal").onchange = (e) => savePet({ animal: e.target.value });
+$("h-outfit").onchange = (e) => savePet({ outfit: e.target.checked });
+$("h-focus").onchange = (e) => savePet({ focus: e.target.checked });
+$("h-hotkeys").onchange = (e) => savePet({ hotkeys: e.target.checked });
+$("h-notify").onchange = (e) => save({ notify: e.target.value });
+$("h-scene").onchange = (e) => save({ scene: e.target.value });
 // Language picker: "Automatic" follows the computer, or one of the 20 languages.
 let version = "";
 const fillLocales = () => {

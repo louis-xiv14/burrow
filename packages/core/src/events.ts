@@ -51,6 +51,8 @@ export interface BurrowEvent {
   taskSubject?: string;
   lastMessage?: string;
   permissionSuggestions?: unknown[];
+  /** Claude Code's session transcript (JSONL), read locally for the token count. */
+  transcriptPath?: string;
 }
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.length > 0 ? v : undefined);
@@ -88,6 +90,7 @@ export function normalize(raw: unknown, now = Date.now()): BurrowEvent | null {
     taskSubject: str(r.task_subject),
     lastMessage: str(r.last_assistant_message),
     permissionSuggestions: Array.isArray(r.permission_suggestions) ? r.permission_suggestions : undefined,
+    transcriptPath: str(r.transcript_path),
   };
   if (input) {
     ev.file = str(input.file_path) ?? str(input.notebook_path) ?? str(input.path) ?? str(input.target_file) ?? str(input.filePath) ?? str(input.absolute_path);

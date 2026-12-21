@@ -6,7 +6,7 @@
 // In winter (December to February, "snow" in config.json), a second transparent window lays a
 // night sky with snow, shooting stars and Santa over the window of the coding app in front
 // (Windows, and Linux on X11 with xdotool). Clicks always go through it.
-const { app, BrowserWindow, screen, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, screen, ipcMain, shell, globalShortcut } = require("electron");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { spawn } = require("node:child_process");
@@ -28,7 +28,8 @@ function config() {
     const showIn = c.pet?.showIn?.length ? c.pet.showIn : CODING_APPS;
     const m = new Date().getMonth();
     const snow = c.snow === "on" || ((c.snow ?? "auto") === "auto" && (m === 11 || m <= 1));
-    return { port: c.port || 47823, token: c.token, mode, showIn, snow };
+    const scene = typeof c.scene === "string" ? c.scene : "auto", hotkeys = c.pet?.hotkeys !== false;
+    return { port: c.port || 47823, token: c.token, mode, showIn, snow, scene, hotkeys };
   } catch { return null; }
 }
 
@@ -138,7 +139,7 @@ function makeSnow() {
   snowWin.setIgnoreMouseEvents(true);                   // every click goes to the app below
   snowWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   snowWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  snowWin.loadURL(`http://127.0.0.1:${c.port}/snow`).catch(() => { snowWin.destroy(); snowWin = null; setTimeout(makeSnow, 5000); });
+  snowWin.loadURL(`http://127.0.0.1:${c.port}/snow?scene=${encodeURIComponent(c.scene)}`).catch(() => { snowWin.destroy(); snowWin = null; setTimeout(makeSnow, 5000); });
   setInterval(() => {
     if (!snowWin || !snowWin.isVisible()) return;
     const p = screen.getCursorScreenPoint(), b = snowWin.getBounds();
@@ -166,6 +167,11 @@ function placeSnow(rect) {
 }
 
 app.whenReady().then(() => {
+  // Ctrl+Alt+Y / Ctrl+Alt+N answer a waiting permission request from any app.
+  if (config()?.hotkeys) for (const [keys, kind] of [["Control+Alt+Y", "allow"], ["Control+Alt+N", "deny"]]) {
+    try { globalShortcut.register(keys, () => win?.webContents.executeJavaScript(`window.burrowHotkey && window.burrowHotkey('${kind}')`).catch(() => {})); } catch { /* taken by another app */ }
+  }
+  app.on("will-quit", () => globalShortcut.unregisterAll());
   win = new BrowserWindow({
     width: W, height: H, frame: false, transparent: true, resizable: false, movable: false,
     skipTaskbar: true, focusable: false, hasShadow: false, show: false, alwaysOnTop: true,

@@ -16,7 +16,13 @@ export interface DayStats {
   xp: number;
   themes: Record<string, number>;
   projects: Record<string, number>;
+  /** Tokens the agents used (read from their transcripts, when available). */
+  tokens?: number;
+  /** The day's tasks, newest last (at most 40), for the history in the recap. */
+  items?: DayItem[];
 }
+
+export interface DayItem { at: number; project: string; title: string; ok: boolean; tools: number; ms: number; tokens?: number; source?: string }
 
 export interface Progress {
   xp: number;
@@ -27,9 +33,29 @@ export interface Progress {
   unlocked: string[];
   clicks?: number;     // clicks on Hopper
   days: DayStats[];    // newest last, 60 days kept
+  achievements?: string[];
+  totalAdd?: number;   // lines added, all time
+  okRun?: number;      // tasks in a row without a failure
 }
 
-export interface ProgressEvent { gained: number; levelUp: number | null; unlocked: string[] }
+export interface ProgressEvent { gained: number; levelUp: number | null; unlocked: string[]; achievements?: string[] }
+
+/** Achievements: a little pixel badge each, unlocked once. */
+export const ACHIEVEMENTS: Array<{ id: string; check: (p: Progress, ctx: { hour: number }) => boolean }> = [
+  { id: "first-task", check: (p) => p.totalTasks >= 1 },
+  { id: "tasks-10", check: (p) => p.totalTasks >= 10 },
+  { id: "tasks-100", check: (p) => p.totalTasks >= 100 },
+  { id: "tasks-1000", check: (p) => p.totalTasks >= 1000 },
+  { id: "night-owl", check: (_p, c) => c.hour >= 0 && c.hour < 5 },
+  { id: "early-bird", check: (_p, c) => c.hour >= 5 && c.hour < 7 },
+  { id: "streak-3", check: (p) => p.streak >= 3 },
+  { id: "streak-7", check: (p) => p.streak >= 7 },
+  { id: "streak-30", check: (p) => p.streak >= 30 },
+  { id: "lines-1000", check: (p) => (p.totalAdd ?? 0) >= 1000 },
+  { id: "flawless-10", check: (p) => (p.okRun ?? 0) >= 10 },
+  { id: "clicker-500", check: (p) => (p.clicks ?? 0) >= 500 },
+  { id: "level-50", check: (p) => p.level >= 50 },
+];
 
 /**
  * Milestones every 50 levels: Hopper grows, finds a partner, then has joeys.
@@ -63,7 +89,7 @@ export const dayKey = (t: number) => {
 const emptyDay = (date: string): DayStats => ({ date, tasks: 0, ok: 0, tools: 0, add: 0, del: 0, files: 0, activeMs: 0, xp: 0, themes: {}, projects: {} });
 const fresh = (): Progress => ({ xp: 0, level: 1, totalTasks: 0, streak: 0, lastDay: null, unlocked: [], days: [] });
 
-type Snap = { tools: number; fail: number; add: number; del: number; filesEdited: number };
+type Snap = { tools: number; fail: number; add: number; del: number; filesEdited: number; tokens?: number; at?: number };
 
 export class ProgressStore {
   private p: Progress;
@@ -128,12 +154,12 @@ export class ProgressStore {
 
   /** A new prompt starts: remember where the session's counters were. */
   begin(s: StageState) {
-    this.snaps.set(s.sessionId, { tools: s.stats.tools, fail: s.stats.fail, add: s.stats.add, del: s.stats.del, filesEdited: s.stats.filesEdited });
+    this.snaps.set(s.sessionId, { tools: s.stats.tools, fail: s.stats.fail, add: s.stats.add, del: s.stats.del, filesEdited: s.stats.filesEdited, tokens: s.tokens ?? 0, at: Date.now() });
   }
 
   /** A task finished: count what it did since its prompt. Returns null when there was nothing to count. */
-  finish(s: StageState, now = Date.now()): ProgressEvent | null {
-    const b = this.snaps.get(s.sessionId) ?? { tools: 0, fail: 0, add: 0, del: 0, filesEdited: 0 };
+  finish(s: StageState, now = Date.now(), opts: { title?: string } = {}): ProgressEvent | null {
+    const b = this.snaps.get(s.sessionId) ?? { tools: 0, fail: 0, add: 0, del: 0, filesEdited: 0, tokens: 0, at: s.stats.promptAt ?? now };
     this.snaps.delete(s.sessionId);
     const tools = s.stats.tools - b.tools, fail = s.stats.fail - b.fail;
     if (!s.prompt && tools <= 0) return null;
@@ -145,6 +171,12 @@ export class ProgressStore {
     d.xp += gained;
     d.themes[s.theme] = (d.themes[s.theme] ?? 0) + 1;
     d.projects[s.project] = (d.projects[s.project] ?? 0) + 1;
+    const tokens = Math.max(0, (s.tokens ?? 0) - (b.tokens ?? 0));
+    if (tokens) d.tokens = (d.tokens ?? 0) + tokens;
+    (d.items ??= []).push({ at: now, project: s.project, title: (opts.title ?? s.subject ?? s.theme ?? "").slice(0, 60), ok: fail === 0, tools, ms: Math.max(0, now - (b.at ?? now)), tokens: tokens || undefined, source: s.source });
+    if (d.items.length > 40) d.items.splice(0, d.items.length - 40);
+    this.p.totalAdd = (this.p.totalAdd ?? 0) + Math.max(0, s.stats.add - b.add);
+    this.p.okRun = fail === 0 ? (this.p.okRun ?? 0) + 1 : 0;
 
     const before = this.p.level;
     this.p.xp += gained;
@@ -152,8 +184,16 @@ export class ProgressStore {
     this.p.level = levelFor(this.p.xp);
     const unlocked = MILESTONES.filter((i) => i.level <= this.p.level && !this.p.unlocked.includes(i.id)).map((i) => i.id);
     this.p.unlocked.push(...unlocked);
+    const achievements = this.checkAchievements(now);
     this.save();
-    return { gained, levelUp: this.p.level > before ? this.p.level : null, unlocked };
+    return { gained, levelUp: this.p.level > before ? this.p.level : null, unlocked, achievements };
+  }
+
+  private checkAchievements(now: number, only?: string[]): string[] {
+    const have = (this.p.achievements ??= []), ctx = { hour: new Date(now).getHours() };
+    const fresh = ACHIEVEMENTS.filter((a) => (!only || only.includes(a.id)) && !have.includes(a.id) && a.check(this.p, ctx)).map((a) => a.id);
+    have.push(...fresh);
+    return fresh;
   }
 
   /** A click on Hopper: a little XP each time (at most 4 clicks a second count). */
@@ -168,8 +208,9 @@ export class ProgressStore {
     this.p.level = levelFor(this.p.xp);
     const unlocked = MILESTONES.filter((i) => i.level <= this.p.level && !this.p.unlocked.includes(i.id)).map((i) => i.id);
     this.p.unlocked.push(...unlocked);
+    const achievements = this.checkAchievements(now, ["clicker-500", "level-50"]);
     this.save();
-    return { gained, levelUp: this.p.level > before ? this.p.level : null, unlocked };
+    return { gained, levelUp: this.p.level > before ? this.p.level : null, unlocked, achievements };
   }
   private lastClick = 0;
 

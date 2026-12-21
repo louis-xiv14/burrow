@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { extname, join, normalize as normPath, resolve, sep } from "node:path";
 import { spawn } from "node:child_process";
 import { WebSocketServer, WebSocket } from "ws";
@@ -11,6 +12,8 @@ import { TOKEN_HEADER } from "./hooksConfig.js";
 import { loadLocales, resolveLang, tr } from "./i18n.js";
 import { adapt, SOURCES, SOURCE_LABEL, type Source } from "./adapters.js";
 import { stallOf } from "./stall.js";
+import { allowedTranscript, readUsage, totalTokens } from "./usage.js";
+import { systemNotify, type Notifier } from "./notify.js";
 import { ITEMS, ProgressStore, recapText, type DayStats, type Progress, type ProgressEvent } from "./progress.js";
 import { sanitize, saveConfig, type BurrowConfig } from "./config.js";
 
@@ -51,6 +54,16 @@ export interface ServerOptions {
   home?: string | null;
   /** Opens Mission Control in a browser. Default: the system's `open` command, only when no Mission Control tab is open. */
   openUrl?: (url: string) => void;
+  /** Desktop notifications (default: the system's own; none when home is null, as in tests). */
+  notify?: Notifier;
+}
+
+/** Shows a saved file in Finder, Explorer or the Linux file manager. */
+function revealFile(file: string) {
+  try {
+    const [cmd, args] = process.platform === "darwin" ? ["open", ["-R", file]] : process.platform === "win32" ? ["explorer.exe", [`/select,${file}`]] : ["xdg-open", [join(file, "..")]];
+    spawn(cmd as string, args as string[], { detached: true, stdio: "ignore" }).unref();
+  } catch { /* no file manager */ }
 }
 
 function sameToken(a: string | undefined | null, b: string): boolean {
@@ -69,13 +82,13 @@ function originAllowed(origin: string | undefined, port: number): boolean {
   return [`http://127.0.0.1:${port}`, `http://localhost:${port}`].includes(origin);
 }
 
-function readBody(req: IncomingMessage): Promise<string> {
+function readBody(req: IncomingMessage, max = MAX_BODY): Promise<string> {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks: Buffer[] = [];
     req.on("data", (c: Buffer) => {
       size += c.length;
-      if (size > MAX_BODY) { reject(new Error("too large")); req.destroy(); return; }
+      if (size > max) { reject(new Error("too large")); req.destroy(); return; }
       chunks.push(c);
     });
     req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
@@ -83,8 +96,8 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-async function readJson(req: IncomingMessage): Promise<any> {
-  try { return JSON.parse(await readBody(req)); } catch { return undefined; }
+async function readJson(req: IncomingMessage, max = MAX_BODY): Promise<any> {
+  try { return JSON.parse(await readBody(req, max)); } catch { return undefined; }
 }
 
 function send(res: ServerResponse, status: number, body?: unknown) {
@@ -153,6 +166,7 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
   const openMission = (sessionId?: string) => (opts.openUrl ?? systemOpen)(missionUrl(sessionId));
 
   const progress = new ProgressStore(opts.home ?? undefined);
+  const notifier: Notifier = opts.notify ?? (opts.home === null ? () => {} : systemNotify);
   const liveToday = () => progress.live(store.all());
   const pushProgress = (event: ProgressEvent | null) => broadcast({ type: "progress", progress: progress.get(), today: liveToday(), event });
   // The recap follows the work as it happens (not only when a task ends), and rolls over at midnight.
@@ -193,7 +207,22 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
     progress.touch();
     progressDirty = true;
     if (ev.hook === "UserPromptSubmit") progress.begin(sess.state);
-    if (ev.hook === "Stop") { const pe = progress.finish(sess.state); if (pe) pushProgress(pe); }
+    if (ev.hook === "Stop") {
+      const st = sess.state;
+      const tpath = allowedTranscript(ev.transcriptPath);
+      if (tpath) { try { st.tokens = totalTokens(readUsage(tpath)); } catch { /* unreadable transcript */ } }
+      const startedAt = st.stats.promptAt;
+      const title = cfg.appearance.showPrompt ? (st.subject ?? st.prompt ?? "").replace(/\s+/g, " ").trim() : "";
+      const pe = progress.finish(st, Date.now(), { title: title || undefined });
+      if (pe) pushProgress(pe);
+      // A desktop notification, so you can look away while the agent works.
+      const long = startedAt != null && Date.now() - startedAt > 45_000;
+      if (pe && (cfg.notify === "always" || (cfg.notify === "long" && long))) {
+        const name = st.source ? `${st.project} (${st.source})` : st.project;
+        const msg = tr(resolveLang(cfg.locale), "notify.done", { p: name });
+        notifier("Hopper 🦘", msg === "notify.done" ? `${name} is done ✓` : msg);
+      }
+    }
 
     if (ev.hook === "PermissionRequest") {
       const { answer, suggestions } = await broker.request(ev, {
@@ -231,6 +260,21 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
 
   const handleApi = async (req: IncomingMessage, res: ServerResponse, url: URL) => {
     const p = url.pathname;
+    if (req.method === "POST" && p === "/api/share") {
+      // A recap card drawn by the page: saved as a PNG in Pictures/Burrow, then shown in the file manager.
+      const body = await readJson(req, 6_000_000) as { png?: unknown } | undefined;
+      const m = typeof body?.png === "string" ? /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(body.png) : null;
+      if (!m) return send(res, 400, { error: "bad image" });
+      const png = Buffer.from(m[1], "base64");
+      if (png.length > 5_000_000 || png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return send(res, 400, { error: "bad image" });
+      const dir = join(homedir(), existsSync(join(homedir(), "Pictures")) ? "Pictures" : "", "Burrow");
+      mkdirSync(dir, { recursive: true });
+      const d = new Date(), pad = (n: number) => String(n).padStart(2, "0");
+      const file = join(dir, `burrow-recap-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.png`);
+      writeFileSync(file, png);
+      if (opts.home !== null) revealFile(file);
+      return send(res, 200, { ok: true, file });
+    }
     if (req.method === "GET" && p === "/api/state") return send(res, 200, { sessions: store.all(), permissions: broker.list() });
     if (req.method === "GET" && p === "/api/config") return send(res, 200, publicConfig());
     if (req.method === "PUT" && p === "/api/config") {

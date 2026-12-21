@@ -34,13 +34,29 @@ export interface BurrowConfig {
   /** What Mission Control and the app show. Changed live from the app's "Personnaliser" tab. */
   appearance: Appearance;
   /** Floating Hopper: when it shows ("claude-front": the Claude app is in front, "working": Claude is busy, "always"), and which apps count as Claude. */
-  pet: { mode: "claude-front" | "working" | "always" | "auto"; showIn: string[] };
+  pet: {
+    mode: "claude-front" | "working" | "always" | "auto"; showIn: string[];
+    /** Focus mode: Hopper only shows when something needs you (permission, failure, stall, done). */
+    focus: boolean;
+    /** Which companion: the kangaroo, or one of his Australian friends. */
+    animal: (typeof ANIMALS)[number];
+    /** Wear the outfits unlocked with levels. */
+    outfit: boolean;
+    /** Ctrl+Alt+Y / Ctrl+Alt+N answer the waiting permission request. */
+    hotkeys: boolean;
+  };
+  /** Desktop notification when a task ends: "long" = only for tasks over 45 s. */
+  notify: "long" | "always" | "off";
+  /** City skyline under the winter night: "auto" changes every day. */
+  scene: (typeof SCENES)[number];
   /** Snowstorm over the Claude window (macOS): "auto" = December to February. */
   snow: "auto" | "on" | "off";
 }
 
 export type DashboardRow = "mission" | "subject" | "action" | "file" | "command" | "tasks" | "stats" | "log";
 export const DASHBOARD_ROWS: DashboardRow[] = ["mission", "subject", "action", "file", "command", "tasks", "stats", "log"];
+export const ANIMALS = ["kangaroo", "koala", "wombat", "cat"] as const;
+export const SCENES = ["auto", "none", "paris", "newyork", "tokyo"] as const;
 export const FURS = ["roux", "gris", "beige", "chocolat"] as const;
 export const WALLS = ["prune", "nuit", "sapin", "brique", "creme"] as const;
 
@@ -85,7 +101,9 @@ export function defaults(): BurrowConfig {
     stuck: { failures: 3 },
     keywords: {},
     appearance: defaultAppearance(),
-    pet: { mode: "auto", showIn: [] },
+    pet: { mode: "auto", showIn: [], focus: false, animal: "kangaroo", outfit: true, hotkeys: true },
+    notify: "long",
+    scene: "auto",
     snow: "auto",
   };
 }
@@ -126,9 +144,13 @@ export function sanitize(input: unknown, base = defaults()): BurrowConfig {
     for (const [k, v] of Object.entries(i.keywords)) if (Array.isArray(v)) out.keywords[k] = v.filter((x) => typeof x === "string").slice(0, 50);
   }
   if (i.snow === "auto" || i.snow === "on" || i.snow === "off") out.snow = i.snow;
+  if (i.notify === "long" || i.notify === "always" || i.notify === "off") out.notify = i.notify;
+  if ((SCENES as readonly string[]).includes(i.scene)) out.scene = i.scene;
   if (i.pet && typeof i.pet === "object") {
     const pt = i.pet as Record<string, unknown>;
     if (["claude-front", "working", "always", "auto"].includes(pt.mode as string)) out.pet.mode = pt.mode as BurrowConfig["pet"]["mode"];
+    for (const k of ["focus", "outfit", "hotkeys"] as const) if (typeof pt[k] === "boolean") out.pet[k] = pt[k] as boolean;
+    if ((ANIMALS as readonly string[]).includes(pt.animal as string)) out.pet.animal = pt.animal as BurrowConfig["pet"]["animal"];
     if (Array.isArray(pt.showIn)) out.pet.showIn = pt.showIn.filter((x): x is string => typeof x === "string" && x.length <= 120).slice(0, 20);
   }
   if (i.appearance && typeof i.appearance === "object") {

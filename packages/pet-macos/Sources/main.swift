@@ -12,6 +12,8 @@ struct BurrowConfig {
     /// Apps in front of which Hopper shows (bundle ids or app names). Default: the Claude app only.
     let showIn: [String]
     let snow: String
+    let scene: String
+    let hotkeys: Bool
     /// Default: the Claude app and the apps people code with (terminals for Claude Code, Codex,
     /// Gemini…, and the editors Cursor, VS Code, Windsurf, Zed).
     static let codingApps = [
@@ -27,7 +29,8 @@ struct BurrowConfig {
         let pet = json["pet"] as? [String: Any]
         let list = pet?["showIn"] as? [String] ?? []
         let showIn = list.isEmpty ? BurrowConfig.codingApps : list
-        return BurrowConfig(port: json["port"] as? Int ?? 47823, token: token, showIn: showIn, snow: json["snow"] as? String ?? "auto")
+        return BurrowConfig(port: json["port"] as? Int ?? 47823, token: token, showIn: showIn, snow: json["snow"] as? String ?? "auto",
+                            scene: json["scene"] as? String ?? "auto", hotkeys: (json["pet"] as? [String: Any])?["hotkeys"] as? Bool ?? true)
     }
 }
 
@@ -49,6 +52,8 @@ final class Pet: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     /// Clickable zones in page coordinates (top-left origin, points).
     var zones: [NSRect] = []
     let snow = SnowController()
+    var hotkeysOn = true
+    var keyMonitor: Any?
     var tick = 0
     var tracker: Timer?
 
@@ -77,6 +82,17 @@ final class Pet: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         NotificationCenter.default.addObserver(self, selector: #selector(place), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         // Hopper only shows while the Claude app is the app in front; elsewhere he is hidden.
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(frontChanged), name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        // Ctrl+Option+Y / Ctrl+Option+N answer a waiting permission request from any app
+        // (a global key monitor; it needs the Accessibility permission Burrow already asks for).
+        keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard let self, self.hotkeysOn else { return }
+            let mods = e.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            guard mods.contains(.control), mods.contains(.option), !mods.contains(.command) else { return }
+            let key = e.charactersIgnoringModifiers?.lowercased() ?? ""
+            let kind = key == "y" ? "allow" : key == "n" ? "deny" : ""
+            guard !kind.isEmpty else { return }
+            self.web.evaluateJavaScript("window.burrowHotkey && window.burrowHotkey('\(kind)')")
+        }
         frontChanged()
 
         // Let clicks through unless the pointer is over a zone the page drew.
@@ -122,7 +138,8 @@ final class Pet: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         guard let c = BurrowConfig.load(),
               let url = URL(string: "http://127.0.0.1:\(c.port)/pet#t=\(c.token)") else { return retry() }
         showIn = c.showIn
-        snow.configure(port: c.port, setting: c.snow)
+        snow.configure(port: c.port, setting: c.snow, scene: c.scene)
+        hotkeysOn = c.hotkeys
         frontChanged()
         web.load(URLRequest(url: url))
     }

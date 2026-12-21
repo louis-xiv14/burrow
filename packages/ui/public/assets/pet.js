@@ -8,7 +8,8 @@ import { M, P, FUR, THEME_COLOR, actionLabel, isHoliday } from "./engine.js";
 import { ITEM_SPRITES, drawSprite, spriteSize } from "./sprites.js";
 
 const W = 440, H = 320;
-const cv = document.getElementById("c"), X = cv.getContext("2d");
+const cv = document.getElementById("c");
+let X = cv.getContext("2d");
 const dpr = window.devicePixelRatio || 1;
 cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
 X.scale(dpr, dpr); X.imageSmoothingEnabled = false;
@@ -22,6 +23,7 @@ const sessions = new Map();
 let permissions = [];
 let progress = null, today = null, cfg = null;
 let levelUp = null;          // { level, items, at }
+let trophy = null;           // { ids, at }: achievements just unlocked
 const doneAt = new Map();    // sessionId -> time Claude finished
 const jumpAt = new Map();    // sessionId -> time of the last "look at me" jump
 let recapShownDay = null, recapDismissed = null;
@@ -40,6 +42,8 @@ function visibleSessions(now) {
     // A task that is still open stays on screen even when nothing is reported for a while
     // (a long command, a long answer being written): Hopper only leaves when it is finished.
     const open = s.stats?.promptAt != null && now - s.updatedAt < OPEN_FOR;
+    // Focus mode: only what needs you (a permission, a failure, a stall); "done" is handled above.
+    if (cfg?.pet?.focus) { if (waiting || s.stall || s.action === "failed" || s.action === "stuck") out.push(s); continue; }
     if (waiting || open || now - s.updatedAt < ACTIVE_FOR) out.push(s);
   }
   return out.sort((a, b) => {
@@ -74,9 +78,44 @@ function hat(ox, oy, S, flip) {
   }
 }
 
+// ---------- companions: the kangaroo, or one of his Australian friends (and a cat) ----------
+const ANIMALS = {
+  koala: { rows: { 0: "....KKKK........KKKK....", 1: "...KLLLLK......KLLLLK...", 2: "...KLPPLK......KLPPLK...", 3: "...KLPPLKKKKKKKKLPPLK...", 4: "....KKKKTTTTTTTTKKKK....", 8: "......KTTTTNNTTTDK......" }, noTail: true,
+    pal: { T: "#8d929c", D: "#6b7079", L: "#b9bec7", C: "#e6e8ec", c: "#cfd3da", P: "#f2d0d5", K: "#2e3038", N: "#1b1c21" } },
+  wombat: { rows: { 0: "........................", 1: "........................", 2: "........................", 3: "........KK....KK........" }, noTail: true,
+    pal: { T: "#7a5a3c", D: "#5b412a", L: "#9c7a56", C: "#c9a983", c: "#b08f6a", P: "#8a6a4c", K: "#2a1c12", N: "#1a110b" } },
+  cat: { rows: { 0: "........................", 1: ".......K........K.......", 2: "......KPK......KPK......", 3: "......KPTK....KTPK......", 4: "......KTTKKKKKKTTK......" },
+    pal: { T: "#e08a3c", D: "#b8662a", L: "#f2ae6a", C: "#fbe3c4", c: "#efcfa8", P: "#f4a6a0", K: "#3a2414", N: "#e06b7a" } },
+};
+let SPR = M;
+function setAnimal(name) {
+  const a = ANIMALS[name];
+  SPR = !a ? M : M.map((row, i) => {
+    let r = a.rows[i] ?? row;
+    if (a.noTail && i >= 15 && i <= 20) r = [...r].map((ch, j) => (j >= 19 ? "." : ch)).join("");
+    return r;
+  });
+  return a?.pal;
+}
+
+// Outfits unlocked with levels (drawn over Hopper, never around him): sunglasses, scarf, headphones, cap.
+const OUTFITS = [
+  { level: 10, cells: [[6, 7, 10, "G"], [6, 13, 16, "G"], [7, 7, 10, "G"], [7, 13, 16, "G"], [6, 11, 12, "G"], [6, 8, 8, "w"], [6, 14, 14, "w"]] },
+  { level: 20, cells: [[11, 7, 16, "S"], [12, 15, 16, "S"], [13, 15, 16, "S"], [14, 16, 16, "s"]] },
+  { level: 30, cells: [[3, 7, 16, "H"], [4, 6, 6, "H"], [4, 17, 17, "H"], [5, 5, 6, "h"], [6, 5, 6, "h"], [7, 5, 6, "h"], [5, 17, 18, "h"], [6, 17, 18, "h"], [7, 17, 18, "h"]], noHat: true },
+  { level: 40, cells: [[3, 8, 15, "B"], [4, 7, 16, "B"], [5, 14, 19, "b"]], noHat: true },
+];
+const OUTFIT_C = { G: "#111827", w: "#f8fafc", S: "#dc2626", s: "#991b1b", H: "#334155", h: "#64748b", B: "#2563eb", b: "#1d4ed8" };
+function outfit(ox, oy, S, flip, level) {
+  for (const o of OUTFITS) {
+    if (level < o.level || (o.noHat && HOLIDAY)) continue;
+    for (const [i, a, b, c] of o.cells) for (let j = a; j <= b; j++) R(ox + (flip ? 23 - j : j) * S, oy + i * S, S, S, OUTFIT_C[c]);
+  }
+}
+
 function roo(ox, oy, S, f = {}) {
   for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) {
-    let ch = M[i][f.flip ? 23 - j : j];
+    let ch = SPR[i][f.flip ? 23 - j : j];
     if (ch === ".") continue;
     if (f.up && (i === 12 || i === 13) && (j < 8 || j > 15)) continue;
     if (f.blink && (ch === "E" || ch === "W")) ch = "K";
@@ -84,8 +123,10 @@ function roo(ox, oy, S, f = {}) {
     R(ox + j * S, oy + i * S, S, S, P[ch]);
   }
   if (f.up) { R(ox + 3 * S, oy + 5 * S, 3 * S, 8 * S, P.K); R(ox + 4 * S, oy + 6 * S, S, 6 * S, P.L); R(ox + 18 * S, oy + 5 * S, 3 * S, 8 * S, P.K); R(ox + 19 * S, oy + 6 * S, S, 6 * S, P.D); }
+  if (f.outfit) outfit(ox, oy, S, f.flip, f.outfit);
   if (HOLIDAY && f.hat !== false) hat(ox, oy, S, f.flip);
 }
+const outfitLevel = () => (cfg?.pet?.outfit !== false && progress ? progress.level : 0);
 
 function laptop(ox, oy, S, t) {
   const x = ox + 5 * S, y = oy + 13 * S, w = 14 * S, h = 7 * S;
@@ -172,7 +213,8 @@ function permissionCard(p, now) {
   box(x, y, w, h, "#1c1408");
   R(x + 2, y + 2, w - 4, 4, "#f59e0b");
   text(fit(tr("pet.wants", { tool: p.tool }), 22, w - 24), x + 12, y + 22, "#fde68a", 22);
-  text(fit(p.command || p.file || p.summary || "", 18, w - 24), x + 12, y + 44, "#e2e8f0", 18);
+  text(fit(p.command || p.file || p.summary || "", 18, w - 120), x + 12, y + 44, "#e2e8f0", 18);
+  if (cfg?.pet?.hotkeys !== false) text("⌃⌥Y / ⌃⌥N", x + w - 12, y + 22, "#a8a29e", 15, "right");
   const left = Math.max(0, p.expiresAt - now), total = Math.max(1, p.expiresAt - p.createdAt);
   R(x + 12, y + 58, (w - 24) * (left / total), 3, "#f59e0b");
   const btns = [[tr("pet.allow"), "#16a34a", { behavior: "allow" }]];
@@ -206,7 +248,10 @@ function idleStep(t, now) {
   const dt = Math.min(64, now - (idle.last || now)); idle.last = now;
   const lastWork = Math.max(idle.lastWake, ...[...sessions.values()].map((s) => s.updatedAt || 0));
   const breathe = Math.sin(t / 700) > 0.6 ? 1 : 0;
-  if (now - lastWork > SLEEP_AFTER) return { x: idle.x, bob: breathe, f: { blink: true, flip: idle.flip }, asleep: true };
+  const hour = new Date(now).getHours(), night = hour < 5;
+  // after midnight he gets sleepy fast; in the morning he has his coffee
+  if (now - lastWork > (night ? 60_000 : SLEEP_AFTER)) return { x: idle.x, bob: breathe, f: { blink: true, flip: idle.flip }, asleep: true };
+  if (night && idle.mode === "stand" && (t / 7000 | 0) % 3 === 0 && (t % 7000) < 1600) return { x: idle.x, bob: 0, f: { blink: true, mouth: true, flip: idle.flip } };   // yawn
   if (now > idle.until) {
     // pick the next little activity
     const r = Math.random();
@@ -224,7 +269,15 @@ function idleStep(t, now) {
     else { idle.flip = d > 0; f.flip = idle.flip; idle.x += Math.sign(d) * Math.min(Math.abs(d), dt * 0.06); bob = Math.abs(Math.sin(t / 110)) * 9; }
   } else if (idle.mode === "hop") bob = Math.abs(Math.sin((idle.until - now) / 900 * Math.PI)) * 22;
   else if (idle.mode === "stretch") { f.up = true; f.mouth = true; }
-  return { x: idle.x, bob, f, heart: now - idle.heartAt < 1200 };
+  return { x: idle.x, bob, f, heart: now - idle.heartAt < 1200, mug: hour >= 6 && hour < 10 && idle.mode !== "walk" && idle.mode !== "hop" };
+}
+
+/** Morning coffee: a little mug with steam. */
+function mug(x, y, S, t) {
+  const k = Math.max(2, S - 1);
+  R(x, y, 4 * k, 4 * k, "#0b1020"); R(x + k * 0.5, y + k * 0.5, 3 * k, 3 * k, "#f8fafc"); R(x + 3.5 * k, y + k, k, 2 * k, "#0b1020");
+  R(x + k * 0.5, y + k * 0.5, 3 * k, k * 0.8, "#7c4a2d");
+  for (let i = 0; i < 2; i++) { const q = ((t / 900) + i / 2) % 1; X.globalAlpha = 1 - q; R(x + k + i * k * 1.4, y - k - q * 3 * k, k * 0.6, k * 0.6, "#cbd5e1"); X.globalAlpha = 1; }
 }
 
 function outlined(s, x, y, c, sz, alpha) {
@@ -272,7 +325,8 @@ async function petClick(sessionId, x, y) {
 /** Today's recap, drawn in the corner (no browser). */
 function recapPanel(now) {
   const d = today, p = progress;
-  const w = 300, h = 150, x = 8, y = 40;
+  const items = (d?.items || []).slice(-4).reverse();
+  const w = 300, h = 172 + items.length * 18, x = 8, y = 40;
   hit(x, y, w, h, null);
   box(x, y, w, h, "#1e1b4b");
   R(x + 2, y + 2, w - 4, 4, "#a78bfa");
@@ -291,10 +345,56 @@ function recapPanel(now) {
     text(fit(v, 22, 120), cx + 9, cy + 13, "#f8fafc", 22);
     text(fit(l, 14, 120), cx + 9, cy + 30, "#94a3b8", 14);
   });
-  if (p) text(fit(tr("recap.level", { n: p.level }) + " · " + tr("recap.xp", { xp: d?.xp ?? 0, n: p.streak }), 16, w - 24), x + 12, y + h - 14, "#cbd5e1", 16);
+  // the day's tasks, newest first
+  items.forEach((it, i) => {
+    const tm = new Date(it.at), hh = `${String(tm.getHours()).padStart(2, "0")}:${String(tm.getMinutes()).padStart(2, "0")}`;
+    const mins = Math.max(1, Math.round(it.ms / 60000));
+    const line = `${hh}  ${it.ok ? "✓" : "✗"} ${it.project}${it.title ? " · " + it.title : ""} · ${mins} min`;
+    text(fit(line, 15, w - 24), x + 12, y + 136 + i * 18, it.ok ? "#cbd5e1" : "#fca5a5", 15);
+  });
+  const fy = y + h - 34;
+  const tok = d?.tokens ? ` · ${shortN(d.tokens)} ${tr("recap.tokens")}` : "";
+  if (p) text(fit(tr("recap.level", { n: p.level }) + " · " + tr("recap.xp", { xp: d?.xp ?? 0, n: p.streak }) + tok, 15, w - 24), x + 12, fy, "#cbd5e1", 15);
+  // share: a card saved as a picture, ready for X or Discord
+  const sl = shareState === "saved" ? tr("recap.saved") : tr("recap.share"), sw = tw(sl, 17) + 20;
+  R(x + 12, fy + 10, sw, 20, shareState === "saved" ? "#166534" : "#4c1d95"); text(sl, x + 22, fy + 20, "#f5f3ff", 17);
+  hit(x + 12, fy + 10, sw, 20, () => shareCard());
   R(x + w - 22, y + 10, 12, 12, "#312e81"); text("×", x + w - 16, y + 15, "#c7d2fe", 16, "center");
   hit(x + w - 26, y + 6, 22, 22, () => { showRecap = false; recapDismissed = today?.date ?? null; });
 }
+
+const shortN = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n);
+let shareState = null;
+/** Draws the day as a 1200×630 card and saves it (Pictures/Burrow) through the daemon. */
+async function shareCard() {
+  const d = today, p = progress;
+  if (!d) return;
+  const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
+  const keep = X; X = c.getContext("2d");
+  try {
+    R(0, 0, 1200, 630, "#0D1224");
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 120; i++) R(rnd() * 1200, rnd() * 470, 3, 3, rnd() < 0.2 ? "#fff3c4" : "#e2e8f0");
+    R(0, 560, 1200, 70, "#dbe6fb"); R(0, 556, 1200, 6, "#ffffff");
+    roo(820, 560 - 24 * 13, 13, { up: true, mouth: true, outfit: outfitLevel() });
+    sparkle(820 + 12 * 13, 560 - 16 * 13, 150, 900);
+    text(tr("share.title"), 60, 80, "#fde047", 64);
+    const min = Math.round((d.activeMs ?? 0) / 60000), time = min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : `${min} min`;
+    const rows = [[String(d.tasks), tr("recap.tasks")], [time, tr("recap.withClaude")], [`+${d.add} −${d.del}`, tr("recap.lines")], [String(d.files), tr("recap.files")]];
+    if (d.tokens) rows.push([shortN(d.tokens), tr("recap.tokens")]);
+    rows.forEach(([v, l], i) => { text(v, 60, 170 + i * 72, "#f8fafc", 54); text(l, 60 + tw(v, 54) + 18, 176 + i * 72, "#94a3b8", 32); });
+    if (p) text(tr("recap.level", { n: p.level }) + " · " + tr("recap.xp", { xp: d.xp ?? 0, n: p.streak }), 60, 530, "#cbd5e1", 30);
+    text("🦘 Burrow · github.com/louis-xiv14/burrow", 60, 595, "#1e293b", 30);
+  } finally { X = keep; }
+  try {
+    const r = await api(token, "/api/share", { method: "POST", body: JSON.stringify({ png: c.toDataURL("image/png") }) });
+    shareState = r?.ok ? "saved" : null; setTimeout(() => { shareState = null; }, 4000);
+  } catch { shareState = null; }
+}
+
+// For the replay script and debugging: open the recap, or make the share card, from the console.
+window.burrowRecap = () => { showRecap = true; };
+window.burrowShare = () => shareCard();
 
 // ---------- frame ----------
 function draw(t) {
@@ -315,7 +415,7 @@ function draw(t) {
     if (main) {
       const po = pose(main, t, now), oy = groundY - 24 * S - po.bob;
       X.fillStyle = "rgba(0,0,0,.22)"; X.beginPath(); X.ellipse(mx + 12 * S, groundY - 1, 34 - po.bob / 2, 4, 0, 0, 7); X.fill();
-      roo(mx, oy, S, po.f);
+      roo(mx, oy, S, { ...po.f, outfit: outfitLevel() });
       if (po.laptop) laptop(mx, oy, S, t);
       if (po.sparks || lvl) sparkle(mx + 12 * S, oy + 8 * S, 48, t);
       if (po.mark) mark(po.mark, mx + 2 * S, oy - 6 * S, S, t);
@@ -357,13 +457,14 @@ function draw(t) {
       levelBadge(W - 4, badgeY);
       topY = badgeY;
     }
-    if (!main) {
+    if (!main && !cfg?.pet?.focus) {
       // Nothing running: Hopper lives his life in the corner (wanders, looks around, stretches,
       // hops), then falls asleep after a few quiet minutes. A click wakes him up.
       const st = idleStep(t, now);
       const x = mx + st.x, oy = groundY - 24 * S - st.bob;
       X.fillStyle = "rgba(0,0,0,.22)"; X.beginPath(); X.ellipse(x + 12 * S, groundY - 1, 34 - st.bob / 2, 4, 0, 0, 7); X.fill();
-      roo(x, oy, S, st.f);
+      roo(x, oy, S, { ...st.f, outfit: outfitLevel() });
+      if (st.mug) mug(x + (st.f.flip ? 2 : 17) * S, oy + 12 * S, S, t);
       if (st.asleep) {
         for (let k = 0; k < 3; k++) {
           const q = ((t / 2400) + k / 3) % 1;
@@ -383,6 +484,15 @@ function draw(t) {
       box(x, y, w, 56, "#2a1d05");
       text(t1, x + w / 2, y + 19, "#fde047", 30, "center");
       text(t2, x + w / 2, y + 41, "#fef3c7", 18, "center");
+    }
+    if (trophy && now - trophy.at < 6000 && !lvl) {
+      const name = trophy.ids.map((id) => tr("ach." + id)).join(" · "), t1 = tr("pet.achievement");
+      const w = Math.min(W - 16, Math.max(tw(t1, 18), tw(name, 24)) + 64), x = 8, y = perm ? 126 : 8;
+      box(x, y, w, 54, "#2a1d05");
+      // a little pixel trophy
+      R(x + 12, y + 12, 18, 12, "#fbbf24"); R(x + 8, y + 14, 4, 6, "#fbbf24"); R(x + 30, y + 14, 4, 6, "#fbbf24"); R(x + 18, y + 24, 6, 6, "#f59e0b"); R(x + 14, y + 30, 14, 4, "#b45309");
+      text(t1, x + 44, y + 16, "#fde68a", 18);
+      text(fit(name, 24, w - 56), x + 44, y + 37, "#fff7ed", 24);
     }
     if (perm) permissionCard(perm, now);
     window.__badgeY = badgeY;
@@ -433,7 +543,23 @@ function answer(p, ans) {
   permissions = permissions.filter((x) => x.id !== p.id);
 }
 
-function applyConfig(c) { cfg = c; setLocale(c?.locale); Object.assign(P, FUR[c?.appearance?.fur] || FUR.roux); sfx.setEnabled(c?.sounds !== false); }
+// Ctrl+Alt+Y / Ctrl+Alt+N (sent by the native window) answer the oldest waiting permission request.
+window.burrowHotkey = (kind) => {
+  if (cfg?.pet?.hotkeys === false) return false;
+  const p = permissions[0];
+  if (!p) return false;
+  answer(p, { behavior: kind === "allow" ? "allow" : "deny" });
+  sfx.ok();
+  return true;
+};
+
+function applyConfig(c) {
+  cfg = c; setLocale(c?.locale);
+  Object.assign(P, FUR[c?.appearance?.fur] || FUR.roux);
+  const pal = setAnimal(c?.pet?.animal);
+  if (pal) Object.assign(P, pal);
+  sfx.setEnabled(c?.sounds !== false);
+}
 
 function onStage(s) {
   const prev = sessions.get(s.sessionId);
@@ -461,6 +587,7 @@ if (token) {
       if (fresh.length) { sfx.permission(); for (const p of fresh) jumpAt.set(p.sessionId, Date.now()); }
     } else if (m.type === "progress") {
       progress = m.progress; today = m.today;
+      if (m.event?.achievements?.length) { trophy = { ids: m.event.achievements, at: Date.now() }; setTimeout(() => sfx.done(), 200); }
       if (m.event?.levelUp) {
         levelUp = { level: m.event.levelUp, items: (m.event.unlocked || []).map(milestoneText).filter(Boolean), at: Date.now() };
         sfx.ok(); setTimeout(() => sfx.done(), 350);

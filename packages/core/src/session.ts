@@ -2,6 +2,7 @@ import { resolveLang, tr } from "./i18n.js";
 import { classify, type Theme } from "./classifier.js";
 import { lineDelta, readTodos, toolKind, type BurrowEvent, type ToolKind } from "./events.js";
 import type { BurrowConfig } from "./config.js";
+import { shortCount } from "./usage.js";
 
 /** 1 = mini card, 2 = small scene, 3 = full Mission Control. */
 export type Tier = 1 | 2 | 3;
@@ -29,6 +30,8 @@ export interface StageState {
   current: { tool?: string; file?: string; command?: string; pattern?: string };
   /** Set by the daemon's stall detector when nothing has happened for a while (see stall.ts). */
   stall?: "slow" | "stuck";
+  /** Tokens used by the session so far, read from the agent's transcript (Claude Code). */
+  tokens?: number;
   lastResult: { ok: boolean; label: string; at: number } | null;
   tasks: Task[];
   agents: AgentActor[];
@@ -263,6 +266,7 @@ export class Session {
     if (s.tasks.length) parts.push(`✅ ${done}/${s.tasks.length}`);
     if (s.stats.add || s.stats.del) parts.push(`+${s.stats.add} −${s.stats.del}`);
     if (s.stats.fail) parts.push(`❌ ${s.stats.fail}`);
+    if (s.tokens) parts.push(`🪙 ${shortCount(s.tokens)}`);
     parts.push(`⏱ ${dur}`);
     return parts.join(" · ");
   }
