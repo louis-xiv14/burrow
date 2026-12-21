@@ -1,3 +1,4 @@
+import { renderCity, animCity } from "./city.js";
 // Burrow winter night: pixel stars, shooting stars, Santa's sleigh now and then, and a snowstorm,
 // drawn on a transparent, click-through pane laid exactly over the window of the app in front.
 // Flakes fall with gusts of wind, settle on the top edge of the window's visible boxes ("ledges"
@@ -334,82 +335,74 @@ PAL.x = "#ffffff";
 
 const R = (x, y, w, h, c) => { X.fillStyle = c; X.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); };
 
-// ── City skyline along the bottom of the window (Paris, New York, Tokyo) ───────────────────────
-// ?scene=auto changes city every day; drawn as dark pixel silhouettes with warm lit windows,
-// low enough not to hide what you are working on.
+// ── Night city behind your work (Paris, New York, Tokyo) ───────────────────────────────────────
+// ?scene=auto changes city every day. The native side sends "holes": the frames of everything on
+// screen (text, buttons, the message bar…). The city fills the whole window except those, so it
+// looks like the app's wallpaper. Without holes (no Accessibility), it stays a low band at the bottom.
 const SCENE = (() => {
   const q = new URLSearchParams(location.search).get("scene") || "auto";
   if (q !== "auto") return q;
   const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 1)) / 86400000);
   return ["paris", "newyork", "tokyo"][day % 3];
 })();
-function skyline(t) {
-  if (!["paris", "newyork", "tokyo"].includes(SCENE)) return;
-  const u = Math.max(3, Math.round(H / 260)), base = H, top = Math.min(120, H * 0.15);
-  let seed = SCENE.length * 977; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  // never in front of the boxes near the bottom (the message bar, an editor's panel): the city
-  // only fills the free space beside them
-  const blocked = ledges.filter((l) => l.y > H * 0.55 && l.w < W * 0.97).map((l) => [l.x - 10, l.x + l.w + 10]);
-  const free = (a, b) => !blocked.some(([p, q]) => a < q && b > p);
-  let gaps = [], g0 = 0;
-  for (const [p, q] of [...blocked].sort((a, b) => a[0] - b[0])) { if (p > g0) gaps.push([g0, p]); g0 = Math.max(g0, q); }
-  if (g0 < W) gaps.push([g0, W]);
-  gaps = gaps.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]));
-  X.globalAlpha = 0.85;
-  // rows of buildings
-  for (let x = 0; x < W;) {
-    const w = (8 + Math.floor(rnd() * 14)) * u, h = (0.25 + rnd() * 0.55) * top;
-    if (!free(x, x + w)) { x += w; continue; }
-    R(x, base - h, w - u, h, SCENE === "tokyo" ? "#0b1226" : "#0a0f22");
-    for (let wy = base - h + 2 * u; wy < base - 2 * u; wy += 3 * u) for (let wx = x + u; wx < x + w - 2 * u; wx += 3 * u) {
-      const on = rnd() < 0.32, tw = Math.sin(t / 900 + wx * 0.7 + wy) > -0.8;
-      if (on && tw) R(wx, wy, u, u, SCENE === "tokyo" && rnd() < 0.3 ? "#f472b6" : "#fcd34d");
+const CITY = ["paris", "newyork", "tokyo"].includes(SCENE);
+const cityCv = document.createElement("canvas"), cityX = cityCv.getContext("2d");
+const maskCv = document.createElement("canvas"), maskX = maskCv.getContext("2d");
+let cityInfo = null, cityKey = "", holes = null, cityAlpha = 0, cityTarget = 1;
+
+/** Text lines and boxes close together become one hole, so the city never peeks between lines. */
+function mergeHoles(list) {
+  let rs = list.filter((r) => r[2] > 2 && r[3] > 2).map(([x, y, w, h]) => [x - 8, y - 6, x + w + 8, y + h + 6]);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let i = 0; i < rs.length && !changed; i++) for (let j = i + 1; j < rs.length; j++) {
+      const a = rs[i], b = rs[j];
+      const xo = a[0] < b[2] + 24 && b[0] < a[2] + 24, yo = a[1] < b[3] + 30 && b[1] < a[3] + 30;
+      if (xo && yo) { rs[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; rs.splice(j, 1); changed = true; break; }
     }
-    x += w;
   }
-  // the landmark stands in the widest free gap, scaled to fit it
-  const gap = gaps[0] ?? [0, W], gw = gap[1] - gap[0];
-  if (gw < 60) { X.globalAlpha = 1; return; }
-  const cx = Math.round(gap[0] + gw * 0.55), room = Math.min(1, gw / 260);
-  if (SCENE === "paris") {
-    // the Eiffel Tower, sparkling on and off
-    const h = Math.min(H * 0.3, 240) * room, w = h * 0.42, x0 = cx - w / 2, y0 = base - h;
-    for (let y = 0; y < h; y += u) {
-      const q = y / h, half = (w / 2) * Math.pow(q, 1.6) + u;
-      R(cx - half, y0 + y, u, u, "#1c2340"); R(cx + half - u, y0 + y, u, u, "#1c2340");
-      if (Math.abs(q - 0.42) < 0.02 || Math.abs(q - 0.7) < 0.02) R(cx - half, y0 + y, half * 2, u, "#1c2340");
-      if (q > 0.72) R(cx - half + 2 * u, y0 + y, half * 2 - 4 * u, u, (y / u) % 2 ? "#1c2340" : "#0a0f22");
-    }
-    R(cx - u / 2, y0 - 6 * u, u, 6 * u, "#1c2340");
-    if ((t / 3000 | 0) % 3 === 0) for (let k = 0; k < 40; k++) { if (Math.random() < 0.5) continue; const q = Math.random(), half = (w / 2) * Math.pow(q, 1.6); R(cx + (Math.random() * 2 - 1) * half, y0 + q * h, u, u, "#fff7cc"); }
-    void x0;
-  } else if (SCENE === "newyork") {
-    // the Empire State Building, its top lit red and green for Christmas
-    const h = Math.min(H * 0.3, 250) * room, y0 = base - h;
-    const tiers = [[0.0, 2], [0.06, 4], [0.14, 8], [0.3, 14], [0.55, 22]];
-    tiers.forEach(([q, half], i) => { const yy = y0 + q * h, nx = tiers[i + 1] ? tiers[i + 1][0] : 1; R(cx - half * u, yy, half * 2 * u, (nx - q) * h, "#141a33"); });
-    R(cx - u / 2, y0 - 10 * u, u, 10 * u, "#141a33");
-    R(cx - 4 * u, y0 + 0.06 * h, 8 * u, 2 * u, (t / 1200 | 0) % 2 ? "#ef4444" : "#22c55e");
-    R(cx - 8 * u, y0 + 0.14 * h, 16 * u, 2 * u, (t / 1200 | 0) % 2 ? "#22c55e" : "#ef4444");
-  } else if (SCENE === "tokyo") {
-    // Mount Fuji far away, and Tokyo Tower in red and white
-    const fh = Math.min(H * 0.16, 130) * room, fx = Math.round(gap[0] + Math.min(gw * 0.25, fh * 1.6));
-    for (let y = 0; y < fh; y += u) { const half = (y / fh) * fh * 1.6; if (!free(fx - half, fx + half)) continue; R(fx - half, base - fh + y, half * 2, u, y < fh * 0.25 ? "#e2e8f0" : "#1b2340"); }
-    const h = Math.min(H * 0.28, 230) * room, y0 = base - h;
-    for (let y = 0; y < h; y += u) {
-      const q = y / h, half = (h * 0.2) * Math.pow(q, 1.3) + u, band = Math.floor(q * 8) % 2 ? "#dc2626" : "#f1f5f9";
-      R(cx - half, y0 + y, u, u, band); R(cx + half - u, y0 + y, u, u, band);
-      if (Math.abs(q - 0.5) < 0.02 || Math.abs(q - 0.75) < 0.02) R(cx - half, y0 + y, half * 2, 2 * u, "#f1f5f9");
-    }
-    R(cx - u / 2, y0 - 8 * u, u, 8 * u, "#f1f5f9");
+  return rs;
+}
+
+function buildCity() {
+  const full = holes !== null;
+  const key = `${W}x${H}:${full}`;
+  if (key !== cityKey) {
+    cityKey = key;
+    cityCv.width = Math.round(W * dpr); cityCv.height = Math.round(H * dpr);
+    cityX.setTransform(dpr, 0, 0, dpr, 0, 0); cityX.imageSmoothingEnabled = false;
+    cityX.clearRect(0, 0, W, H);
+    cityInfo = renderCity(cityX, W, H, SCENE, full ? H * 0.94 : Math.min(H * 0.3, 260));
   }
+  maskCv.width = Math.round(W * dpr); maskCv.height = Math.round(H * dpr);
+  maskX.setTransform(dpr, 0, 0, dpr, 0, 0);
+  maskX.fillStyle = "#000";
+  if (full) for (const [x0, y0, x1, y1] of holes) maskX.fillRect(x0, y0, x1 - x0, y1 - y0);
+  else for (const l of ledges) if (l.y > H * 0.55 && l.w < W * 0.97) maskX.fillRect(l.x - 10, l.y - 4, l.w + 20, H - l.y + 4);
+}
+
+function backdrop(dt, t) {
+  if (!CITY) return;
+  cityAlpha += (cityTarget - cityAlpha) * Math.min(1, dt * 3);
+  if (cityAlpha < 0.02) return;
+  if (!cityInfo || !cityKey.startsWith(`${W}x${H}:`)) buildCity();
+  X.globalAlpha = cityAlpha;
+  X.drawImage(cityCv, 0, 0, W, H);
+  animCity(X, t, cityInfo, W, H);
   X.globalAlpha = 1;
+}
+function cutHoles() {
+  if (!CITY || cityAlpha < 0.02) return;
+  X.globalCompositeOperation = "destination-out";
+  X.drawImage(maskCv, 0, 0, W, H);
+  X.globalCompositeOperation = "source-over";
 }
 
 function draw(dt, t) {
   X.clearRect(0, 0, W, H);
+  backdrop(dt, t);
   drawStars(dt, t);
-  skyline(t);
+  cutHoles();
   drawSanta(dt, t);
   drawSparkles(dt);
   // settled snow: soft rounded piles in chunky pixels, bright top, cool shade underneath, glints
@@ -451,9 +444,16 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 window.snow = {
-  geometry(g) { if (g.w && g.h && (Math.abs(g.w - W) > 0.5 || Math.abs(g.h - H) > 0.5)) resize(g.w, g.h); setLedges([...(g.ledges || []), [0, H - 1, W]]); },
+  geometry(g) {
+    if (g.w && g.h && (Math.abs(g.w - W) > 0.5 || Math.abs(g.h - H) > 0.5)) resize(g.w, g.h);
+    setLedges([...(g.ledges || []), [0, H - 1, W]]);
+    // fresh frames: show the city; none yet after a scroll: keep it hidden until they come
+    if (Array.isArray(g.holes) && g.holes.length >= 3) { holes = mergeHoles(g.holes); cityTarget = 1; }
+    else if (holes === null) cityTarget = 1; else cityTarget = 0;
+    if (CITY) buildCity();
+  },
   /** The page scrolled under the snow: every box's snow slides off at once (not the window's bottom). */
-  scrolled() { for (const l of ledges) if (l.y < H - 2) shake(l, 1); ledges = ledges.filter((l) => l.y >= H - 2); },
+  scrolled() { cityTarget = 0; for (const l of ledges) if (l.y < H - 2) shake(l, 1); ledges = ledges.filter((l) => l.y >= H - 2); },
   cursor(x, y) {
     const t = performance.now(), dt = Math.max(16, t - cursor.at) / 1000;
     if (cursor.x > -900) { cursor.vx = (x - cursor.x) / dt; cursor.vy = (y - cursor.y) / dt; }
