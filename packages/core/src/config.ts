@@ -47,6 +47,8 @@ export interface BurrowConfig {
   };
   /** Desktop notification when a task ends: "long" = only for tasks over 45 s. */
   notify: "long" | "always" | "off";
+  /** Unstick agents with no one at the keyboard: stop a hung command, then tell the agent to carry on. */
+  autofix: "on" | "off";
   /** City skyline under the winter night: "auto" changes every day. */
   scene: (typeof SCENES)[number];
   /** Snowstorm over the Claude window (macOS): "auto" = December to February. */
@@ -103,6 +105,7 @@ export function defaults(): BurrowConfig {
     appearance: defaultAppearance(),
     pet: { mode: "auto", showIn: [], focus: false, animal: "kangaroo", outfit: true, hotkeys: true },
     notify: "long",
+    autofix: "on",
     scene: "auto",
     snow: "auto",
   };
@@ -145,6 +148,7 @@ export function sanitize(input: unknown, base = defaults()): BurrowConfig {
   }
   if (i.snow === "auto" || i.snow === "on" || i.snow === "off") out.snow = i.snow;
   if (i.notify === "long" || i.notify === "always" || i.notify === "off") out.notify = i.notify;
+  if (i.autofix === "on" || i.autofix === "off") out.autofix = i.autofix;
   if ((SCENES as readonly string[]).includes(i.scene)) out.scene = i.scene;
   if (i.pet && typeof i.pet === "object") {
     const pt = i.pet as Record<string, unknown>;

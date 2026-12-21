@@ -11,7 +11,8 @@ import { PermissionBroker, permissionResponse, type PendingPermission } from "./
 import { TOKEN_HEADER } from "./hooksConfig.js";
 import { loadLocales, resolveLang, tr } from "./i18n.js";
 import { adapt, SOURCES, SOURCE_LABEL, type Source } from "./adapters.js";
-import { stallOf } from "./stall.js";
+import { stallOf, stallLimits } from "./stall.js";
+import { stopCommand } from "./autofix.js";
 import { allowedTranscript, readUsage, totalTokens } from "./usage.js";
 import { systemNotify, type Notifier } from "./notify.js";
 import { ITEMS, ProgressStore, recapText, type DayStats, type Progress, type ProgressEvent } from "./progress.js";
@@ -178,9 +179,25 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
     for (const st of store.all()) {
       const stall = stallOf(st, now);
       if (stall !== st.stall) { st.stall = stall; broadcast({ type: "stage", session: st }); }
+      // Auto-fix: a shell command silent a minute past "stuck" is stopped; the agent gets an error and goes on.
+      const cmd = st.current.command;
+      if (cfg.autofix === "on" && stall === "stuck" && cmd && SHELL.test(st.current.tool ?? "") && !fixing.has(st.sessionId)
+          && (now - st.updatedAt) / 1000 >= stallLimits(st)[1] + 60 && st.fixed?.command !== cmd) {
+        fixing.add(st.sessionId);
+        const quietMin = Math.max(1, Math.round((now - st.updatedAt) / 60000));
+        stopCommand(cmd).then((n) => {
+          if (n > 0) {
+            st.fixed = { command: cmd, at: Date.now(), min: quietMin };
+            st.log.unshift({ at: Date.now(), kind: "info", text: `Burrow stopped a hung command: ${cmd.slice(0, 80)}`, key: "log.fixed", vars: { c: cmd.slice(0, 80), x: quietMin } });
+            broadcast({ type: "stage", session: st });
+          }
+        }).catch(() => {}).finally(() => fixing.delete(st.sessionId));
+      }
     }
   }, 5000);
   progressTimer.unref?.();
+  const fixing = new Set<string>();
+  const SHELL = /^(Bash|Shell|run_terminal_cmd|run_shell_command|exec_command|shell|bash)$/i;
 
   const broker = new PermissionBroker((pending) => broadcast({ type: "permissions", pending }));
 
@@ -207,6 +224,20 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
     progress.touch();
     progressDirty = true;
     if (ev.hook === "UserPromptSubmit") progress.begin(sess.state);
+    if (ev.hook === "Stop" && source === "claude" && cfg.autofix === "on") {
+      // Auto-fix, second half: the agent stopped after Burrow had to cut a hung command. Once per
+      // task, send it back to work (Claude Code runs on when a Stop hook answers "block").
+      const st = sess.state;
+      if (st.fixed && !st.nudged && !ev.stopHookActive) {
+        st.nudged = true;
+        st.action = "thinking";
+        pushStage(st);
+        return {
+          decision: "block",
+          reason: `Burrow stopped the command \`${st.fixed.command.slice(0, 200)}\` because it had been hanging with no output for about ${st.fixed.min} minutes. If the task is not finished, carry on: try another way (a shorter or non-interactive command, a timeout, or running it in the background) instead of running the same command again. If the task is already done, just say so.`,
+        };
+      }
+    }
     if (ev.hook === "Stop") {
       const st = sess.state;
       const tpath = allowedTranscript(ev.transcriptPath);

@@ -30,6 +30,9 @@ export interface StageState {
   current: { tool?: string; file?: string; command?: string; pattern?: string };
   /** Set by the daemon's stall detector when nothing has happened for a while (see stall.ts). */
   stall?: "slow" | "stuck";
+  /** A hung command Burrow stopped during this task (auto-fix), and whether it already told the agent to go on. */
+  fixed?: { command: string; at: number; min: number };
+  nudged?: boolean;
   /** Tokens used by the session so far, read from the agent's transcript (Claude Code). */
   tokens?: number;
   lastResult: { ok: boolean; label: string; at: number } | null;
@@ -122,6 +125,7 @@ export class Session {
       case "UserPromptSubmit": {
         const c = classify(ev.prompt ?? "", this.cfg.keywords as never);
         s.prompt = ev.prompt ?? null;
+        s.fixed = undefined; s.nudged = false;
         s.theme = c.theme;
         s.subject = c.subject;
         s.tier = 1;
@@ -251,8 +255,8 @@ export class Session {
     if (a === "done" || a === "leaving" || a === "idle" || this.s.stats.promptAt == null) return false;
     const before = this.s.tier;
     this.reTier(now);
-    if (this.s.tier !== before) { this.s.updatedAt = now; return true; }
-    return false;
+    // (no updatedAt bump: it means "last news from the agent", which the stall detector relies on)
+    return this.s.tier !== before;
   }
 
   /** One-line summary for the chat card at Stop. */

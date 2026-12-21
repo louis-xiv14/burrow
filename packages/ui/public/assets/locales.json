@@ -234,7 +234,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "fr": {
    "act.waitingSession": "En attente d'une session",
@@ -448,7 +450,9 @@
    "scene.none": "Aucune",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Débloqué : j'ai coupé {c} après {x} min, ça repart",
+   "app.autofix": "Débloquer l'agent tout seul (couper une commande bloquée, puis le relancer)"
   },
   "es": {
    "act.waitingSession": "Esperando una sesión",
@@ -662,7 +666,9 @@
    "scene.none": "Ninguna",
    "scene.paris": "Paris",
    "scene.newyork": "Nueva York",
-   "scene.tokyo": "Tokio"
+   "scene.tokyo": "Tokio",
+   "pet.fixed": "Desatascado: paré {c} tras {x} min, sigue",
+   "app.autofix": "Desatascar al agente solo (parar un comando colgado y relanzarlo)"
   },
   "de": {
    "act.waitingSession": "Warte auf eine Sitzung",
@@ -876,7 +882,9 @@
    "scene.none": "Keine",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokio"
+   "scene.tokyo": "Tokio",
+   "pet.fixed": "Gelöst: {c} nach {x} Min. gestoppt, weiter geht's",
+   "app.autofix": "Agent selbst entsperren (hängenden Befehl stoppen, dann weitermachen lassen)"
   },
   "it": {
    "act.waitingSession": "In attesa di una sessione",
@@ -1090,7 +1098,9 @@
    "scene.none": "Nessuna",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Sbloccato: fermato {c} dopo {x} min, si riparte",
+   "app.autofix": "Sbloccare l'agente da solo (fermare un comando bloccato e farlo ripartire)"
   },
   "pt": {
    "act.waitingSession": "Aguardando uma sessão",
@@ -1304,7 +1314,9 @@
    "scene.none": "Nenhuma",
    "scene.paris": "Paris",
    "scene.newyork": "Nova Iorque",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Destravado: parei {c} após {x} min, seguindo",
+   "app.autofix": "Destravar o agente sozinho (parar um comando travado e retomá-lo)"
   },
   "nl": {
    "act.waitingSession": "Wacht op een sessie",
@@ -1518,7 +1530,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "pl": {
    "act.waitingSession": "Czeka na sesję",
@@ -1732,7 +1746,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "tr": {
    "act.waitingSession": "Oturum bekleniyor",
@@ -1946,7 +1962,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "ru": {
    "act.waitingSession": "Ожидание сессии",
@@ -2160,7 +2178,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "uk": {
    "act.waitingSession": "Очікування сесії",
@@ -2374,7 +2394,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "ja": {
    "act.waitingSession": "セッションを待っています",
@@ -2588,7 +2610,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "zh": {
    "act.waitingSession": "等待会话",
@@ -2802,7 +2826,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "ko": {
    "act.waitingSession": "세션을 기다리는 중",
@@ -3016,7 +3042,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "hi": {
    "act.waitingSession": "सेशन का इंतज़ार",
@@ -3230,7 +3258,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "ar": {
    "act.waitingSession": "بانتظار جلسة",
@@ -3444,7 +3474,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "id": {
    "act.waitingSession": "Menunggu sesi",
@@ -3658,7 +3690,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "vi": {
    "act.waitingSession": "Đang chờ phiên",
@@ -3872,7 +3906,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "th": {
    "act.waitingSession": "กำลังรอเซสชัน",
@@ -4086,7 +4122,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   },
   "sv": {
    "act.waitingSession": "Väntar på en session",
@@ -4300,7 +4338,9 @@
    "scene.none": "None",
    "scene.paris": "Paris",
    "scene.newyork": "New York",
-   "scene.tokyo": "Tokyo"
+   "scene.tokyo": "Tokyo",
+   "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
   }
  }
 }

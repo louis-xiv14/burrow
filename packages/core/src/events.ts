@@ -24,6 +24,8 @@ export const OBSERVED_HOOKS: HookName[] = [
 export const TOOL_HOOKS: HookName[] = ["PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest"];
 
 export interface BurrowEvent {
+  /** Stop hook: the agent is already continuing because a Stop hook asked it to. */
+  stopHookActive?: boolean;
   hook: HookName;
   sessionId: string;
   at: number;
@@ -91,6 +93,7 @@ export function normalize(raw: unknown, now = Date.now()): BurrowEvent | null {
     lastMessage: str(r.last_assistant_message),
     permissionSuggestions: Array.isArray(r.permission_suggestions) ? r.permission_suggestions : undefined,
     transcriptPath: str(r.transcript_path),
+    stopHookActive: r.stop_hook_active === true,
   };
   if (input) {
     ev.file = str(input.file_path) ?? str(input.notebook_path) ?? str(input.path) ?? str(input.target_file) ?? str(input.filePath) ?? str(input.absolute_path);

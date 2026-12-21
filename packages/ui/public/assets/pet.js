@@ -172,14 +172,21 @@ function pose(s, t, now) {
   return o;
 }
 
+const shortCmd = (c) => { const t = String(c).replace(/\s+/g, " ").trim(); return t.length > 34 ? t.slice(0, 33) + "…" : t; };
+
 function label(s) {
   if (permissions.some((p) => p.sessionId === s.sessionId)) return tr("act.waitingPermission");
   if (s.action === "done") return tr("pet.done", { p: s.project });
-  if (s.stall) return tr(s.stall === "stuck" ? "pet.stuck" : "pet.slow", { x: Math.max(1, Math.floor((Date.now() - s.updatedAt) / 60000)) });
+  if (s.fixed && Date.now() - s.fixed.at < 30000) return tr("pet.fixed", { c: shortCmd(s.fixed.command), x: s.fixed.min });
+  if (s.stall) {
+    // the quiet "hmm" says what is running and for how long, so you can glance and decide
+    const text = tr(s.stall === "stuck" ? "pet.stuck" : "pet.slow", { x: Math.max(1, Math.floor((Date.now() - s.updatedAt) / 60000)) });
+    return s.current?.command ? `${text} · ${shortCmd(s.current.command)}` : s.current?.tool ? `${text} · ${s.current.tool}` : text;
+  }
   return actionLabel(s);
 }
 
-const bubbleColor = (s) => s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
+const bubbleColor = (s) => s.fixed && Date.now() - s.fixed.at < 30000 ? "#38bdf8" : s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
 
 // ---------- panels ----------
 function bubble(s, right, bottom, maxW) {

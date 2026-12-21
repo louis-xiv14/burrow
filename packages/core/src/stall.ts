@@ -19,7 +19,7 @@ export function stallLimits(s: Pick<StageState, "current" | "action">): [number,
   if (/^(Edit|MultiEdit|Write|NotebookEdit|edit_file|write_file|replace|apply_patch)$/i.test(tool)) return [120, 300];
   if (/^(Task|Agent)$/i.test(tool)) return [600, 1800];                // a sub-agent does its own work
   if (/^(Bash|Shell|run_terminal_cmd|run_shell_command|exec_command)$/i.test(tool)) {
-    return LONG_COMMAND.test(s.current.command ?? "") ? [600, 1500] : [120, 360];
+    return LONG_COMMAND.test((s.current.command ?? "").replace(/\/dev\/\w+/g, " ")) ? [600, 1500] : [120, 360];
   }
   return [180, 480];
 }

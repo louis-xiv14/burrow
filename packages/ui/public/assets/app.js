@@ -106,6 +106,7 @@ function fillSettings() {
   const pt = config.pet || {};
   $("h-animal").value = pt.animal || "kangaroo"; $("h-outfit").checked = pt.outfit !== false;
   $("h-focus").checked = !!pt.focus; $("h-hotkeys").checked = pt.hotkeys !== false;
+  $("h-autofix").checked = config.autofix !== "off";
   $("h-notify").value = config.notify || "long"; $("h-scene").value = config.scene || "auto";
   $("c-locale").value = LANGS.includes(config.locale) ? config.locale : "auto";
   setLocale(config.locale);
@@ -144,6 +145,7 @@ $("h-animal").onchange = (e) => savePet({ animal: e.target.value });
 $("h-outfit").onchange = (e) => savePet({ outfit: e.target.checked });
 $("h-focus").onchange = (e) => savePet({ focus: e.target.checked });
 $("h-hotkeys").onchange = (e) => savePet({ hotkeys: e.target.checked });
+$("h-autofix").onchange = (e) => save({ autofix: e.target.checked ? "on" : "off" });
 $("h-notify").onchange = (e) => save({ notify: e.target.value });
 $("h-scene").onchange = (e) => save({ scene: e.target.value });
 // Language picker: "Automatic" follows the computer, or one of the 20 languages.
