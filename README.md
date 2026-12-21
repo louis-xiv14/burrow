@@ -19,6 +19,10 @@ In Claude Code, Burrow is **100% passive: it listens to Claude Code's hooks and 
 
 https://github.com/user-attachments/assets/e2cf6e42-27b6-47be-9814-1ce42632ab58
 
+**Waiting isn't stuck** (1 min): one agent waits for your OK, another one hangs. Hopper tells them apart, and unsticks the second one by himself.
+
+<p align="center"><a href="docs/waiting-vs-stuck.mp4"><img src="docs/waiting-vs-stuck.jpg" width="720" alt="Two panels: Hopper waiting for your approval, and Hopper unsticking an agent whose command hung. Click to watch the one-minute video."></a></p>
+
 
 ## Themes
 
@@ -42,7 +46,8 @@ https://github.com/user-attachments/assets/e2cf6e42-27b6-47be-9814-1ce42632ab58
 
 ## New in this version
 
-- **Stall detector**: Hopper looks around with a "?" then worries with a "!" when the agent goes quiet for too long, with a threshold that depends on what is running (a file read, an edit, a test suite…).
+- **Auto-unstick**: when a command run by your agent has been silent far past normal (about 7 min for an ordinary command, 26 min for tests or a build), Burrow stops it and the agent gets an error back and carries on by itself. In Claude Code, if the agent then stops, Burrow tells it once to keep going another way. Only processes started by a coding agent are touched, never a command you run yourself. Turn it off in Settings or with `"autofix": "off"`.
+- **Stall detector**: Hopper looks around with a "?" then worries with a "!" when the agent goes quiet for too long, with a threshold that depends on what is running (a file read, an edit, a test suite…). The bubble shows the command and how long it has been quiet.
 - **Done notification** on your desktop for long tasks, so you can look away.
 - **Token count** per task and per day, read locally from Claude Code's transcript (still zero tokens).
 - **Ctrl+Alt+Y / Ctrl+Alt+N** answer permission requests from any app.
