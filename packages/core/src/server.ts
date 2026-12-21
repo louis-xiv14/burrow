@@ -285,7 +285,7 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       // compare with the restore point: catches test changes made through the shell (sed -i, scripts)
       if (st.checkpoint) {
         const diff = await diffSince(st.checkpoint.root, st.checkpoint.sha);
-        const files = (diff.match(/^diff --git /gm) ?? []).length;
+        const files = [...diff.matchAll(/^diff --git a\/(\S+) b\/(\S+)/gm)].map((m) => join(st.checkpoint!.root, m[2]));
         coach.addFromDiff(st.sessionId, analyzeDiff(diff), files);
       }
       const verdict = coach.onStop(ev, st);

@@ -13,7 +13,7 @@ import { statSync } from "node:fs";
 
 export interface Tip { key: string; text: string; at: number; tone: "info" | "warn" }
 export interface Offer { kind: "rule" | "team" | "skill"; label: string; value: string }
-interface Trace { steps: Step[]; evidence: Evidence[]; tampered: Tamper[]; offTopic?: boolean; changedFiles?: number; cleanStreak: number; stallOpen?: { at: number; tool: string; limit: number; leeway: number; worst: "slow" | "stuck" }; tipped: Set<string> }
+interface Trace { steps: Step[]; evidence: Evidence[]; tampered: Tamper[]; offTopic?: boolean; changedFiles?: number; diffFiles?: string[]; cleanStreak: number; stallOpen?: { at: number; tool: string; limit: number; leeway: number; worst: "slow" | "stuck" }; tipped: Set<string> }
 export interface Counters { tampered: number; autoAllowed: number; autoDenied: number; autofixed: number; stalls: number; falseAlarms: number; loops: number; unverified: number; proved: number }
 const zero = (): Counters => ({ tampered: 0, autoAllowed: 0, autoDenied: 0, autofixed: 0, stalls: 0, falseAlarms: 0, loops: 0, unverified: 0, proved: 0 });
 const day = (t = Date.now()) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -51,7 +51,7 @@ export class Coach {
   onEvent(ev: BurrowEvent, st: StageState & { tip?: Tip; leeway?: number; loop?: string; verdict?: Verdict }, extra: { installedSkills: () => Set<string> }) {
     const t = this.trace(ev.sessionId);
     if (ev.hook === "UserPromptSubmit") {
-      t.steps = []; t.evidence = []; t.tampered = []; t.offTopic = false; t.changedFiles = 0; t.tipped.clear(); st.verdict = undefined; st.loop = undefined; st.tip = undefined;
+      t.steps = []; t.evidence = []; t.tampered = []; t.offTopic = false; t.changedFiles = 0; t.diffFiles = []; t.tipped.clear(); st.verdict = undefined; st.loop = undefined; st.tip = undefined;
       if (ev.prompt) {
         this.prompts = [...this.prompts, ev.prompt].slice(-60);
         const skill = skillFor(this.prompts, extra.installedSkills());
@@ -90,12 +90,13 @@ export class Coach {
   }
 
   /** Tampering and changes found by comparing the project with the task's restore point (shell edits included). */
-  addFromDiff(sessionId: string, found: Tamper[], changedFiles: number) {
+  addFromDiff(sessionId: string, found: Tamper[], files: string[]) {
     const t = this.trace(sessionId);
     const key = (x: Tamper) => x.kind + x.file.split(/[\/\\]/).pop();
     const seen = new Set(t.tampered.map(key));
     for (const f of found) if (!seen.has(key(f))) { t.tampered.push(f); this.bump("tampered"); }
-    t.changedFiles = changedFiles;
+    t.changedFiles = files.length;
+    t.diffFiles = files;
   }
 
   markAuto(sessionId: string) { const s = this.trace(sessionId).steps; const last = s[s.length - 1]; if (last) last.auto = true; }
@@ -119,7 +120,10 @@ export class Coach {
       try {
         const dir = join(this.dir, "receipts"); mkdirSync(dir, { recursive: true });
         const file = join(dir, `${day()}-${st.project.replace(/[^\w.-]/g, "_")}-${new Date().toTimeString().slice(0, 8).replace(/:/g, "")}.md`);
-        const base = { project: st.project, prompt: st.prompt, steps: t.steps, verdict: v, ms: st.stats.promptAt ? Date.now() - st.stats.promptAt : 0, tokens: st.tokens, evidence: t.evidence, checkpoint: st.checkpoint?.sha };
+        // files changed by shell commands appear in the receipt too (as edits seen in the diff)
+        const seenFiles = new Set(t.steps.map((s) => s.file).filter(Boolean));
+        const fromDiff: Step[] = (t.diffFiles ?? []).filter((f) => !seenFiles.has(f)).map((f) => ({ at: Date.now(), tool: "Write", file: f, ok: true }));
+        const base = { project: st.project, prompt: st.prompt, steps: [...t.steps, ...fromDiff], verdict: v, ms: st.stats.promptAt ? Date.now() - st.stats.promptAt : 0, tokens: st.tokens, evidence: t.evidence, checkpoint: st.checkpoint?.sha };
         writeFileSync(file, receipt(base));
         const hashes: Record<string, string> = {};
         for (const s of t.steps) if (s.file && !(s.file in hashes)) { try { hashes[s.file] = createHash("sha256").update(readFileSync(s.file)).digest("hex"); } catch { /* deleted */ } }
