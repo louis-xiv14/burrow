@@ -36,7 +36,7 @@ test("loops and off-topic changes", () => {
 test("receipt carries a badge, files and commands", () => {
   const steps = [st(1, "Edit", { file: "/p/a.ts", ok: true }), st(2, "Bash", { command: "npm test", ok: true, auto: true })];
   const r = receipt({ project: "shop", prompt: "fix it", steps, verdict: verify(steps), ms: 120000 });
-  assert.match(r, /tests%20passed/); assert.match(r, /`a.ts`/); assert.match(r, /auto-approved/);
+  assert.match(r, /Burrow-verified%20%E2%9C%93%20tests%20passed-brightgreen/); assert.match(r, /`a.ts`/); assert.match(r, /auto-approved/);
 });
 
 test("skills and repeated requests", () => {

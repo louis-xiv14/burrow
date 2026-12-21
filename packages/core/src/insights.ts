@@ -90,7 +90,8 @@ export function offTopic(steps: Step[], prompt: string | null): string | undefin
 export function receipt(o: { project: string; prompt: string | null; steps: Step[]; verdict: Verdict; ms: number; tokens?: number; evidence?: Evidence[] }): string {
   const files = [...new Set(o.steps.filter((s) => EDIT.test(s.tool) && s.file).map((s) => s.file as string))];
   const cmds = o.steps.filter((s) => s.command).map((s) => `${s.ok === false ? "✗" : "✓"} \`${s.command!.slice(0, 90)}\`${s.auto ? " (auto-approved by rule)" : ""}`);
-  const badge = o.verdict.status === "proved" ? "verified-tests%20passed-brightgreen" : o.verdict.status === "failed" ? "verified-tests%20failing-red" : o.verdict.status === "unverified" ? "not%20verified-no%20test%20after%20last%20change-orange" : "no%20code%20changes-lightgrey";
+  // shields.io static badge: label-message-color (spaces as %20, no bare dashes in the message)
+  const badge = o.verdict.status === "proved" ? "verified%20%E2%9C%93%20tests%20passed-brightgreen" : o.verdict.status === "failed" ? "tests%20failing-red" : o.verdict.status === "unverified" ? "not%20verified-orange" : "no%20code%20changes-lightgrey";
   const lines = [
     `![Burrow](https://img.shields.io/badge/Burrow-${badge})`,
     "",
