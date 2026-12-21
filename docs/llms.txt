@@ -1,0 +1,8 @@
+# Burrow
+
+> Burrow is a free, open-source (MIT) desktop pet for AI coding agents. Its pixel-art kangaroo, Hopper, acts out what Claude Code, Codex, Cursor, GitHub Copilot CLI, Gemini CLI, Windsurf and OpenCode are doing, live, using the agents' hooks. It uses zero tokens and runs only on 127.0.0.1.
+
+- Repository: https://github.com/louis-xiv14/burrow
+- Install: ask Claude Code "Install Burrow from https://github.com/louis-xiv14/burrow"
+- Platforms: macOS, Windows, Linux; 20 languages
+- Features: acts out each step (reading, writing, running commands, waiting, failing, done); Allow / Deny permission card; done card and daily recap; one kangaroo per session; levels; winter night theme with snow and Santa (December to February)

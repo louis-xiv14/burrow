@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burrow – a desktop pet that shows what Claude Code, Codex and Cursor are doing</title>
+<meta name="description" content="Burrow is a free, open-source pixel kangaroo that acts out what your AI coding agent is doing, live: reading, writing, running tests, waiting for approval, done. Works with Claude Code, Codex, Cursor, Copilot, Gemini and Windsurf. Zero tokens.">
+<link rel="canonical" href="https://louis-xiv14.github.io/burrow/">
+<meta name="theme-color" content="#0D1224">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Burrow – a pixel kangaroo for your AI coding agent">
+<meta property="og:description" content="See at a glance what Claude Code, Codex or Cursor is doing. Zero tokens, open source, macOS, Windows and Linux.">
+<meta property="og:url" content="https://louis-xiv14.github.io/burrow/">
+<meta property="og:image" content="https://louis-xiv14.github.io/burrow/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://louis-xiv14.github.io/burrow/social-preview.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Burrow","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Windows, Linux","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT","url":"https://louis-xiv14.github.io/burrow/","codeRepository":"https://github.com/louis-xiv14/burrow","image":"https://louis-xiv14.github.io/burrow/social-preview.png","description":"A desktop pet for AI coding agents: a pixel kangaroo that acts out what Claude Code, Codex, Cursor, GitHub Copilot CLI, Gemini CLI, Windsurf and OpenCode are doing, using their hooks and zero tokens."}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Does Burrow use tokens or call an AI model?","acceptedAnswer":{"@type":"Answer","text":"No. Burrow only listens to the agents' hooks and runs a tiny local server on 127.0.0.1. It never calls a model, so it costs zero tokens, and nothing leaves your computer."}},
+{"@type":"Question","name":"How do I see what Claude Code is doing without reading the terminal?","acceptedAnswer":{"@type":"Answer","text":"Install Burrow: its kangaroo, Hopper, acts out each step (reading a file, writing code, running a command, waiting for permission, failing, finishing) and shows a recap card when the task ends."}},
+{"@type":"Question","name":"Can I approve Claude Code permissions without switching windows?","acceptedAnswer":{"@type":"Answer","text":"Yes. When Claude Code asks for permission, Hopper holds up an Allow / Deny card you can click directly."}},
+{"@type":"Question","name":"How do I install Burrow?","acceptedAnswer":{"@type":"Answer","text":"Ask Claude Code: Install Burrow from https://github.com/louis-xiv14/burrow. To remove it, ask Claude to remove Burrow."}},
+{"@type":"Question","name":"Which tools does Burrow support?","acceptedAnswer":{"@type":"Answer","text":"Claude Code, Claude Desktop conversations, Codex, Cursor, GitHub Copilot CLI, Gemini CLI, Windsurf and OpenCode, on macOS, Windows and Linux, in 20 languages."}}]}
+</script>
+<style>
+  :root { --bg:#0D1224; --card:#141B33; --ink:#F4F1EA; --soft:#9AA3BD; --accent:#F2A93B; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, -apple-system, "Segoe UI", Inter, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 56px 24px 80px; }
+  h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; margin: 0 0 16px; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 28px; margin: 56px 0 12px; }
+  p.lead { font-size: 20px; color: var(--soft); max-width: 720px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin: 28px 0; }
+  .cta a { padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+  .cta a.primary { background: var(--accent); color: #1a1205; }
+  .cta a.ghost { border: 1px solid #2a3355; color: var(--ink); }
+  img.demo { width: 100%; border-radius: 14px; display: block; margin-top: 12px; }
+  ul.grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  ul.grid li { background: var(--card); border-radius: 12px; padding: 16px 18px; }
+  ul.grid b { display: block; margin-bottom: 4px; }
+  code { background: var(--card); padding: 3px 8px; border-radius: 6px; font-size: 15px; }
+  dl dt { font-weight: 600; margin-top: 18px; }
+  dl dd { margin: 4px 0 0; color: var(--soft); }
+  footer { margin-top: 64px; color: var(--soft); font-size: 15px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>A desktop pet that shows what your <span>AI coding agent</span> is doing</h1>
+  <p class="lead">Burrow puts Hopper, a pixel-art kangaroo, in the corner of your screen. He acts out what Claude Code, Codex, Cursor, Copilot, Gemini or Windsurf is doing, live, so you know at a glance if it is working, stuck, waiting for you or done. Free, open source, zero tokens.</p>
+  <div class="cta">
+    <a class="primary" href="https://github.com/louis-xiv14/burrow">View on GitHub</a>
+    <a class="ghost" href="#install">Install in one sentence</a>
+  </div>
+  <img class="demo" src="demo.gif" width="800" height="450" alt="Hopper the pixel kangaroo acting out Claude Code: reading a file, writing code, running tests, asking to approve git push, then celebrating.">
+
+  <h2>What Hopper does</h2>
+  <ul class="grid">
+    <li><b>Acts out every step</b>Reading, searching, writing code, running commands, thinking, waiting for you.</li>
+    <li><b>Allow / Deny on the kangaroo</b>Answer Claude Code permission requests without switching windows.</li>
+    <li><b>Done card and daily recap</b>Tools used, files edited, lines changed, time spent.</li>
+    <li><b>Every agent, every session</b>One kangaroo per session; sub-agents appear as little helpers.</li>
+    <li><b>Levels and family</b>Hopper levels up as you work: he grows, gets a partner, then joeys.</li>
+    <li><b>Winter night theme</b>Stars, shooting stars, snow that settles on your windows and Santa's sleigh, December to February.</li>
+  </ul>
+
+  <h2>Works with</h2>
+  <p>Claude Code, Claude Desktop conversations, OpenAI Codex, Cursor, GitHub Copilot CLI, Gemini CLI, Windsurf and OpenCode. On macOS, Windows and Linux, in 20 languages.</p>
+
+  <h2 id="install">Install</h2>
+  <p>Ask Claude Code:</p>
+  <p><code>Install Burrow from https://github.com/louis-xiv14/burrow</code></p>
+  <p>It keeps working until you ask Claude to remove it. Burrow only listens to the agents' hooks and runs on 127.0.0.1: no model calls, no tokens, nothing leaves your computer.</p>
+
+  <h2>FAQ</h2>
+  <dl>
+    <dt>Does Burrow use tokens?</dt><dd>No. It never calls a model; it listens to hooks the agents already send.</dd>
+    <dt>How do I see what Claude Code is doing without reading the terminal?</dt><dd>Hopper acts out each step and shows a recap card when the task ends.</dd>
+    <dt>Can I approve permissions from the kangaroo?</dt><dd>Yes, Hopper holds up an Allow / Deny card you can click.</dd>
+    <dt>Is it free?</dt><dd>Yes, MIT licensed. You can support it with GitHub Sponsors.</dd>
+  </dl>
+
+  <footer>Burrow is open source under the MIT license · <a href="https://github.com/louis-xiv14/burrow">github.com/louis-xiv14/burrow</a></footer>
+</main>
+</body>
+</html>

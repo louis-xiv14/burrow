@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://louis-xiv14.github.io/burrow/sitemap.xml

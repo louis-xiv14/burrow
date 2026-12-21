@@ -1,6 +1,13 @@
-# 🦘 Burrow
+# 🦘 Burrow: a desktop pet for Claude Code, Codex and Cursor
 
-**A pixel-art kangaroo that acts out what your AI coding agent is doing, live.**
+**A pixel-art kangaroo that acts out what your AI coding agent is doing, live. See at a glance if Claude Code is reading, writing, running tests, waiting for your approval or done, without reading the logs. Zero tokens, open source, macOS, Windows and Linux.**
+
+<p align="center">
+<a href="https://github.com/louis-xiv14/burrow/stargazers"><img src="https://img.shields.io/github/stars/louis-xiv14/burrow?style=flat" alt="GitHub stars"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+<img src="https://img.shields.io/badge/tokens-0-blue" alt="Uses zero tokens">
+<img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS, Windows, Linux">
+</p>
 
 Hopper sits in the corner of your screen while you work with Claude, Codex, Cursor, Copilot or Gemini. Claude reads a file, Hopper reads. Claude writes code, Hopper types on his little laptop. A test fails, a grey cloud rains on him. Claude needs your permission, Hopper waves an **Allow / Deny** card you can click right there. When the work is done, he celebrates.
 
@@ -32,6 +39,26 @@ https://github.com/user-attachments/assets/e2cf6e42-27b6-47be-9814-1ce42632ab58
 - **Daily recap card** after 6 pm: tasks, time, lines changed, streak, as a shareable image.
 - **Seasonal events**: Hopper wears a Santa hat from December 1 to January 5. From December to February a winter night falls over the app you code in (Claude, your terminal, Cursor, VS Code…): pixel stars, shooting stars, Santa's sleigh now and then, and snow your cursor blows away. On macOS the snow settles on the window's boxes (with the Accessibility permission); on Windows, and on Linux with X11 and `xdotool`, it settles at the bottom of the window. Clicks go straight through. Turn it off with `"snow": "off"` in `~/.burrow/config.json`.
 - **Naps** when Claude is idle, wanders around, wakes up when you click him.
+
+## FAQ
+
+**What is Burrow?**
+Burrow is a free, open-source desktop companion for AI coding agents. Its pixel kangaroo, Hopper, shows what Claude Code, Codex, Cursor, GitHub Copilot CLI, Gemini CLI, Windsurf or OpenCode is doing in real time.
+
+**Does Burrow use tokens or call an AI model?**
+No. Burrow only listens to the agents' hooks and runs a tiny local server on 127.0.0.1. It never calls a model, so it costs zero tokens, and nothing leaves your computer.
+
+**How do I see what Claude Code is doing without reading the terminal?**
+Install Burrow and Hopper acts out each step: reading a file, writing code, running a command, waiting for permission, failing, or finishing. When the task ends, a recap card shows the tools used, files edited, lines changed and time.
+
+**Can I approve Claude Code permissions without switching windows?**
+Yes. When Claude Code asks for permission, Hopper holds up an Allow / Deny card you can click on directly.
+
+**How do I install it?**
+Ask Claude Code: "Install Burrow from https://github.com/louis-xiv14/burrow". To remove it, ask Claude to remove Burrow.
+
+**Which tools and systems does it support?**
+Claude Code, Claude Desktop conversations, Codex, Cursor, GitHub Copilot CLI, Gemini CLI, Windsurf and OpenCode, on macOS, Windows and Linux, in 20 languages.
 
 ## Install
 
