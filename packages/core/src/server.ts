@@ -16,6 +16,7 @@ import { stopCommand } from "./autofix.js";
 import { decide, effective, guard, ruleFor } from "./rules.js";
 import { Coach, installedSkills, teamRules } from "./coach.js";
 import { lastContext } from "./usage.js";
+import { restore, snapshot } from "./checkpoint.js";
 import { allowedTranscript, readUsage, totalTokens } from "./usage.js";
 import { systemNotify, type Notifier } from "./notify.js";
 import { ITEMS, ProgressStore, recapText, type DayStats, type Progress, type ProgressEvent } from "./progress.js";
@@ -237,6 +238,11 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
     coach.onEvent(ev, sess.state, { installedSkills: skills });
     if (ev.hook === "UserPromptSubmit") {
       userSeen();
+      // a restore point of the whole project before the agent starts (not awaited: the hook answers at once)
+      if (cfg.checkpoints && ev.cwd && opts.home !== null) {
+        const st = sess.state;
+        snapshot(ev.cwd, ev.prompt ?? "task").then((cp) => { if (cp) { st.checkpoint = { sha: cp.sha, root: cp.root, at: cp.at }; pushStage(st); } }).catch(() => {});
+      }
       const team = teamRules(ev.cwd ?? null);
       if (team && team.rules.allow.length && !cfg.rules.trustedTeams?.includes(team.hash) && !declined.has("team:" + team.hash))
         sess.state.offer = { kind: "team", label: `${team.rules.allow.length} team rules in this repo`, value: team.hash };
@@ -277,6 +283,17 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       if (tpath) coach.usage(st, lastContext(tpath), taskTokens, cfg.costAlert);
       const verdict = coach.onStop(ev, st);
       pushStage(st);
+      // Proof gate (opt-in): "done" with nothing behind it, or with tests weakened, goes back once.
+      const unproven = verdict.tampered.length > 0 || verdict.warnings.some((w) => /^claims /.test(w));
+      if (cfg.proofGate === "enforce" && source === "claude" && unproven && !st.proofNudged && !ev.stopHookActive) {
+        st.proofNudged = true;
+        st.action = "thinking";
+        pushStage(st);
+        return {
+          decision: "block",
+          reason: `Burrow checked this task against what actually ran and found: ${verdict.warnings.slice(0, 3).join("; ")}. Before saying it is done: ${verdict.tampered.length ? "restore the tests you skipped, removed or loosened (or explain clearly why the test itself was wrong), then " : ""}run the relevant tests after your last change and quote the command and its result. If you cannot, say plainly what is not verified.`,
+        };
+      }
       const startedAt = st.stats.promptAt;
       const title = cfg.appearance.showPrompt ? (st.subject ?? st.prompt ?? "").replace(/\s+/g, " ").trim() : "";
       const pe = progress.finish(st, Date.now(), { title: title || undefined });
@@ -337,7 +354,8 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       (ev.hook === "UserPromptSubmit" && cfg.chatCards === "all") ? `🦘 Burrow · ${tr(resolveLang(cfg.locale), "theme." + sess.state.theme)}${sess.state.subject ? ` · ${sess.state.subject}` : ""}` :
       null;
     const proofLine = ev.hook === "Stop" && sess.state.verdict && sess.state.verdict.status !== "none"
-      ? "\n" + ({ proved: "✓ Verified: tests ran after the last change and passed", unverified: "⚠ Not verified: no test ran after the last change", failed: "✗ The last test run failed" } as Record<string, string>)[sess.state.verdict.status]
+      ? "\n" + (sess.state.verdict.tampered.length ? "✗ Tests passed, but tests were changed to make them pass: check them" : ({ proved: "✓ Verified: tests ran after the last change and passed", unverified: "⚠ Not verified: no test ran after the last change", failed: "✗ The last test run failed" } as Record<string, string>)[sess.state.verdict.status])
+        + (sess.state.verdict.score != null ? ` · trust ${sess.state.verdict.score}/100` : "")
         + (sess.state.verdict.warnings.length ? `\n⚠ ${sess.state.verdict.warnings[0]}` : "") : "";
     return card ? { systemMessage: card + proofLine } : null;
   };
@@ -418,6 +436,21 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       st.tip = { key: "evidence:" + Date.now(), text: `${b.ok ? "✓" : "✗"} ${String(b.source ?? "proof").slice(0, 20)}: ${b.text.slice(0, 80)}`, at: Date.now(), tone: b.ok ? "info" : "warn" };
       pushStage(st);
       return send(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && p === "/api/undo") {
+      // Puts the project back as it was before the task. The current state is saved first.
+      const b = await readJson(req) as { sessionId?: unknown; confirm?: unknown } | undefined;
+      const st = store.all().find((s) => s.sessionId === b?.sessionId);
+      if (!st?.checkpoint) return send(res, 404, { error: "no restore point" });
+      if (b?.confirm !== true) return send(res, 400, { error: "confirm required" });
+      try {
+        const r = await restore(st.checkpoint.root, st.checkpoint.sha);
+        st.log.unshift({ at: Date.now(), kind: "info", text: `Undone: project restored to before the task (${r.removed.length} new file(s) removed). Saved first as ${r.safety?.ref ?? "?"}.`, key: "log.undone" });
+        st.tip = { key: "undo:" + Date.now(), text: `Undone. To undo the undo: git checkout ${r.safety?.sha.slice(0, 10) ?? "?"} -- .`, at: Date.now(), tone: "info" };
+        if (r.safety) st.checkpoint = { sha: r.safety.sha, root: r.safety.root, at: r.safety.at };
+        pushStage(st);
+        return send(res, 200, { ok: true, removed: r.removed, safety: r.safety?.ref });
+      } catch (e) { return send(res, 500, { error: String((e as Error).message).slice(0, 200) }); }
     }
     if (req.method === "POST" && p === "/api/receipt/open") {
       const b = await readJson(req) as { sessionId?: unknown } | undefined;

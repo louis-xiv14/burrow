@@ -66,6 +66,11 @@ export function guard(command: string, cwd: string): string | undefined {
   if (/(\.ssh|\.aws|\.gnupg|\.config\/gh|Keychains)\b/.test(c)) return "touches your keys";
   // an agent must never be able to change its own permissions
   if (/\.burrow\b|\.claude\/settings|\.codex\/|47823|\/api\/(config|rules|permissions)/.test(c)) return "touches Burrow or agent settings";
+  // an empty variable or a drive path turns a cleanup into "rm -rf /" (real incidents)
+  if (/\brm\s+(-\S*[rRf]\S*\s+)+[^;&|]*(\$\{?\w|cygpath|%\w+%)/.test(c)) return "deletes a path built from a variable";
+  if (/\brsync\b.*--delete/.test(c)) return "mirrors with --delete";
+  if (/\bgit\s+(reset\s+--hard|clean\s+-\S*[fdx]|checkout\s+(--\s+)?\.(\s|$)|restore\s+(--\S+\s+)*\.(\s|$)|stash\s+(drop|clear)|push\s+.*--delete|branch\s+-D)/.test(c)) return "discards work that is not saved";
+  if (/\b(rmdir\s+\/s|del\s+\/[sq]|Remove-Item\b.*-Recurse|format\s+[a-z]:)/i.test(c)) return "deletes recursively (Windows)";
   for (const m of c.matchAll(/\brm\s+((?:-\S+\s+)*)(.*?)(?=[;&|]|$)/g)) {
     if (!/-\S*[rRf]/.test(m[1] ?? "")) continue;
     for (const t of (m[2] ?? "").split(" ").filter(Boolean)) {

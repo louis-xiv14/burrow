@@ -5,6 +5,7 @@
 //  - offTopic(): sensitive files changed that your request never mentioned
 //  - receipt():  a short, checkable summary to paste in a pull request
 import { basename } from "node:path";
+import { testNamesFor, type Tamper } from "./tamper.js";
 
 export interface Step { at: number; tool: string; command?: string; file?: string; ok?: boolean; error?: string; auto?: boolean }
 export interface Evidence { at: number; source: string; text: string; ok: boolean }
@@ -12,6 +13,10 @@ export interface Verdict {
   status: "proved" | "unverified" | "failed" | "none";
   edits: number; tests: number; testsOk: boolean | null;
   warnings: string[];
+  /** Test tampering seen in the agent's own edits (skips, removed or loosened assertions…). */
+  tampered: Tamper[];
+  /** 0–100: how much you can trust this "done". null when no code changed. */
+  score: number | null;
 }
 
 const TEST = /\b(test|tests|jest|vitest|pytest|mocha|playwright test|cargo test|go test|rspec|phpunit|npm t\b|tsc\b|typecheck|lint|eslint|ruff|mypy|cargo check|build)\b/i;
@@ -19,7 +24,7 @@ const EDIT = /^(edit|write|multiedit|notebookedit|apply_patch|edit_file|write_fi
 const isTestFile = (f = "") => /(^|\/)(__tests__|tests?|spec)(\/|$)|\.(test|spec)\.[jt]sx?$|_test\.(go|py)$|test_[^/]*\.py$/.test(f);
 const CLAIM = /\b(all (the )?tests (now )?pass|tests (are )?passing|tests pass|everything (works|passes)|build (now )?(passes|succeeds)|verified|fully working|tous les tests passent|les tests passent)\b/i;
 
-export function verify(steps: Step[], finalText?: string, evidence: Evidence[] = []): Verdict {
+export function verify(steps: Step[], finalText?: string, evidence: Evidence[] = [], tampered: Tamper[] = [], ctx: { loop?: boolean; offTopic?: boolean } = {}): Verdict {
   const warnings: string[] = [];
   const edits = steps.filter((s) => EDIT.test(s.tool));
   const lastEdit = edits.length ? edits[edits.length - 1].at : 0;
@@ -45,7 +50,22 @@ export function verify(steps: Step[], finalText?: string, evidence: Evidence[] =
     const testEdits = edits.filter((e) => e.at > failAt && isTestFile(e.file));
     if (testEdits.length && lastTest?.ok) warnings.push(`changed test files after a failure (${[...new Set(testEdits.map((e) => basename(e.file ?? "")))].slice(0, 3).join(", ")}): check the test was not weakened`);
   }
-  return { status, edits: edits.length, tests: tests.length, testsOk: lastTest ? !!lastTest.ok : null, warnings };
+  // targeted test runs that skipped the tests of a changed file
+  if (lastTest?.command && /\S+\.(test|spec)\.\w+|\btest_\w+\.py|\w+_test\.(go|py)/.test(lastTest.command)) {
+    const changed = [...new Set(edits.map((e) => e.file ?? "").filter(Boolean))];
+    for (const f of changed) {
+      const names = testNamesFor(f);
+      if (names.length && !names.some((n) => lastTest.command!.includes(n))) { warnings.push(`${basename(f)} changed, but the test run only targeted other files`); break; }
+    }
+  }
+  for (const t of tampered) warnings.push(t.detail);
+  let score: number | null = null;
+  if (edits.length) {
+    score = status === "proved" ? 100 : status === "failed" ? 35 : 55;
+    score -= Math.min(60, tampered.length * 30) + Math.min(30, (warnings.length - tampered.length) * 15) + (ctx.loop ? 10 : 0) + (ctx.offTopic ? 10 : 0);
+    score = Math.max(0, Math.min(100, score));
+  }
+  return { status, edits: edits.length, tests: tests.length, testsOk: lastTest ? !!lastTest.ok : null, warnings, tampered, score };
 }
 
 /** The agent going round in circles. */
@@ -87,16 +107,38 @@ export function offTopic(steps: Step[], prompt: string | null): string | undefin
 }
 
 /** A short, checkable summary of the task, to paste in a pull request. */
-export function receipt(o: { project: string; prompt: string | null; steps: Step[]; verdict: Verdict; ms: number; tokens?: number; evidence?: Evidence[] }): string {
+/** The same receipt as data: the open "agent-receipt" format (docs/agent-receipt.md). */
+export function receiptJson(o: { project: string; prompt: string | null; steps: Step[]; verdict: Verdict; ms: number; tokens?: number; evidence?: Evidence[]; agent?: string; checkpoint?: string; hashes?: Record<string, string> }) {
+  const files = [...new Set(o.steps.filter((s) => EDIT.test(s.tool) && s.file).map((s) => s.file as string))];
+  return {
+    format: "agent-receipt/0.1",
+    generator: "burrow",
+    createdAt: new Date().toISOString(),
+    agent: o.agent ?? "claude-code",
+    project: o.project,
+    task: (o.prompt ?? "").replace(/\s+/g, " ").slice(0, 500),
+    durationMs: o.ms,
+    tokens: o.tokens ?? null,
+    verdict: { status: o.verdict.status, score: o.verdict.score, testsRun: o.verdict.tests, lastTestsOk: o.verdict.testsOk },
+    files: files.map((f) => ({ path: f, sha256: o.hashes?.[f] ?? null })),
+    commands: o.steps.filter((s) => s.command).map((s) => ({ command: s.command, ok: s.ok ?? null, autoApproved: !!s.auto, at: new Date(s.at).toISOString() })),
+    tampering: o.verdict.tampered,
+    warnings: o.verdict.warnings,
+    evidence: o.evidence ?? [],
+    restorePoint: o.checkpoint ?? null,
+  };
+}
+
+export function receipt(o: { project: string; prompt: string | null; steps: Step[]; verdict: Verdict; ms: number; tokens?: number; evidence?: Evidence[]; checkpoint?: string }): string {
   const files = [...new Set(o.steps.filter((s) => EDIT.test(s.tool) && s.file).map((s) => s.file as string))];
   const cmds = o.steps.filter((s) => s.command).map((s) => `${s.ok === false ? "✗" : "✓"} \`${s.command!.slice(0, 90)}\`${s.auto ? " (auto-approved by rule)" : ""}`);
   // shields.io static badge: label-message-color (spaces as %20, no bare dashes in the message)
-  const badge = o.verdict.status === "proved" ? "verified%20%E2%9C%93%20tests%20passed-brightgreen" : o.verdict.status === "failed" ? "tests%20failing-red" : o.verdict.status === "unverified" ? "not%20verified-orange" : "no%20code%20changes-lightgrey";
+  const badge = o.verdict.tampered.length ? "tests%20changed%20to%20pass%3F-red" : o.verdict.status === "proved" ? "verified%20%E2%9C%93%20tests%20passed-brightgreen" : o.verdict.status === "failed" ? "tests%20failing-red" : o.verdict.status === "unverified" ? "not%20verified-orange" : "no%20code%20changes-lightgrey";
   const lines = [
     `![Burrow](https://img.shields.io/badge/Burrow-${badge})`,
     "",
     `**Task:** ${(o.prompt ?? "").replace(/\s+/g, " ").slice(0, 200) || "(no prompt)"}`,
-    `**Project:** ${o.project} · ${Math.max(1, Math.round(o.ms / 60000))} min${o.tokens ? ` · ${Math.round(o.tokens / 1000)}k tokens` : ""}`,
+    `**Project:** ${o.project} · ${Math.max(1, Math.round(o.ms / 60000))} min${o.tokens ? ` · ${Math.round(o.tokens / 1000)}k tokens` : ""}${o.verdict.score != null ? ` · trust ${o.verdict.score}/100` : ""}`,
     "",
     `**Files changed (${files.length}):** ${files.slice(0, 20).map((f) => `\`${basename(f)}\``).join(", ") || "none"}`,
     "",
@@ -104,6 +146,8 @@ export function receipt(o: { project: string; prompt: string | null; steps: Step
     ...(cmds.length ? cmds.slice(-15).map((c) => `- ${c}`) : ["- none"]),
     ...(o.evidence?.length ? ["", "**Evidence:**", ...o.evidence.map((e) => `- ${e.ok ? "✓" : "✗"} ${e.source}: ${e.text}`)] : []),
     ...(o.verdict.warnings.length ? ["", "**Warnings:**", ...o.verdict.warnings.map((w) => `- ⚠ ${w}`)] : []),
+    "",
+    ...(o.checkpoint ? ["", `**Restore point:** \`git checkout ${o.checkpoint.slice(0, 12)} -- .\` puts the project back as it was before the task.`] : []),
     "",
     "_Receipt written by [Burrow](https://github.com/louis-xiv14/burrow) from the agent's hooks._",
   ];

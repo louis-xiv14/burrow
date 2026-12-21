@@ -8,3 +8,7 @@ export * from "./server.js";
 export * from "./progress.js";
 export * from "./i18n.js";
 export * from "./adapters.js";
+export * from "./tamper.js";
+export * from "./rules.js";
+export * from "./checkpoint.js";
+export { verify, receipt, receiptJson } from "./insights.js";

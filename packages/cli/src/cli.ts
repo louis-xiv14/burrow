@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { burrowHome, loadConfig, VERSION, TOKEN_HEADER } from "@burrow/core";
+import { burrowHome, loadConfig, VERSION, TOKEN_HEADER, analyzeDiff, restore } from "@burrow/core";
+import { execFileSync } from "node:child_process";
 import { claudeSettingsPath, desktopConfigPath, installDesktopConnector, installHooks, installedHookCount, uninstallDesktopConnector, uninstallHooks } from "./settings.js";
 import { installTools, uninstallTools } from "./tools.js";
 import { installPetElectron, uninstallPetElectron, stopPetElectron, installPet, installService, stableNode, stopPet, uninstallPet, logPath, serviceInstalled, startDetached, stopService, uninstallService } from "./service.js";
@@ -159,10 +160,37 @@ async function recap() {
   }
 }
 
-const commands: Record<string, () => Promise<void>> = { install, uninstall, status, start, stop, open, recap };
+/** burrow verify [base]: tests skipped, deleted or weakened in this branch (what the GitHub Action checks). */
+async function verify() {
+  const base = process.argv[3] ?? "origin/main";
+  let diff = "";
+  try { diff = execFileSync("git", ["diff", "--no-color", "-M", `${base}...HEAD`], { encoding: "utf8", maxBuffer: 256_000_000, stdio: ["ignore", "pipe", "pipe"] }); }
+  catch { throw new Error(`can't compare with "${base}". Give the branch to compare with: burrow verify main`); }
+  const found = analyzeDiff(diff);
+  if (!found.length) { say(`✓ No test tampering against ${base}: no skipped, deleted or weakened tests.`); return; }
+  say(`✗ ${found.length} test change(s) to check against ${base}:`);
+  for (const t of found) say(`  - [${t.kind}] ${t.detail}`);
+  process.exitCode = 1;
+}
+
+/** burrow undo <checkpoint>: put the project back as it was at a Burrow restore point. */
+async function undo() {
+  const sha = process.argv[3];
+  if (!sha) {
+    const refs = execFileSync("git", ["for-each-ref", "--format=%(objectname:short) %(creatordate:relative)  %(subject)", "--sort=-refname", "--count=10", "refs/burrow/checkpoints/"], { encoding: "utf8" }).trim();
+    say(refs ? `Restore points (newest first):\n${refs}\n\nburrow undo <id>  puts the project back (the current state is saved first).` : "No Burrow restore point in this repository.");
+    return;
+  }
+  const full = execFileSync("git", ["rev-parse", "--verify", `${sha}^{commit}`], { encoding: "utf8" }).trim();
+  const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  const r = await restore(root, full);
+  say(`✓ Restored. ${r.removed.length} file(s) created since were removed. The state before this undo is saved: burrow undo ${r.safety?.sha.slice(0, 10) ?? "?"}`);
+}
+
+const commands: Record<string, () => Promise<void>> = { install, uninstall, status, start, stop, open, recap, verify, undo };
 const cmd = process.argv[2] ?? "status";
 if (!commands[cmd]) {
-  say("Usage: burrow <install | uninstall | status | start | stop | open | recap [--card]>");
+  say("Usage: burrow <install | uninstall | status | start | stop | open | recap [--card] | verify [base] | undo [id]>");
   process.exit(cmd === "help" || cmd === "--help" ? 0 : 1);
 }
 commands[cmd]().catch((e: Error) => { console.error(`✗ ${e.message}`); process.exit(1); });

@@ -48,6 +48,10 @@ export interface BurrowConfig {
   };
   /** Desktop notification when a task ends: "long" = only for tasks over 45 s. */
   notify: "long" | "always" | "off";
+  /** "warn": show unproven or tampered "done"; "enforce": also send Claude Code back once to prove it (costs tokens); "off". */
+  proofGate: "off" | "warn" | "enforce";
+  /** Save a restore point of the project (git, untouched index) before each task, for one-click undo. */
+  checkpoints: boolean;
   /** Warn when one task uses more tokens than this (0 = never). */
   costAlert: number;
   /** Your permission rules: Hopper answers by himself what they cover, and asks you the rest. */
@@ -113,7 +117,9 @@ export function defaults(): BurrowConfig {
     autofix: "on",
     rules: { allow: [], deny: [] },
     costAlert: 2_000_000,
-    scene: "auto",
+    proofGate: "warn",
+    checkpoints: true,
+    scene: "none",
     snow: "auto",
   };
 }
@@ -157,6 +163,8 @@ export function sanitize(input: unknown, base = defaults()): BurrowConfig {
   if (i.notify === "long" || i.notify === "always" || i.notify === "off") out.notify = i.notify;
   if (i.autofix === "on" || i.autofix === "off") out.autofix = i.autofix;
   if (i.rules !== undefined) out.rules = sanitizeRules(i.rules);
+  if (i.proofGate === "off" || i.proofGate === "warn" || i.proofGate === "enforce") out.proofGate = i.proofGate;
+  if (typeof i.checkpoints === "boolean") out.checkpoints = i.checkpoints;
   if (typeof i.costAlert === "number" && i.costAlert >= 0 && i.costAlert <= 1e9) out.costAlert = Math.round(i.costAlert);
   if ((SCENES as readonly string[]).includes(i.scene)) out.scene = i.scene;
   if (i.pet && typeof i.pet === "object") {

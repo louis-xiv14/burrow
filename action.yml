@@ -1,0 +1,33 @@
+name: "Burrow Verify: catch weakened tests"
+description: "Flags tests that were skipped, deleted, loosened or excluded to make a pull request pass, a known failure of AI coding agents."
+author: "louis-xiv14"
+branding:
+  icon: "check-circle"
+  color: "orange"
+inputs:
+  base:
+    description: "What to compare against. Defaults to the pull request's base commit."
+    required: false
+    default: ""
+  ignore:
+    description: "Comma-separated path prefixes to leave out (for example test fixtures that contain skip markers on purpose)."
+    required: false
+    default: ""
+  fail-on-tampering:
+    description: "Fail the check when test tampering is found (true/false)."
+    required: false
+    default: "true"
+outputs:
+  findings:
+    description: "Number of test changes to check."
+    value: ${{ steps.verify.outputs.findings }}
+runs:
+  using: "composite"
+  steps:
+    - id: verify
+      shell: bash
+      run: node "${{ github.action_path }}/action/verify.mjs"
+      env:
+        BURROW_BASE: ${{ inputs.base || github.event.pull_request.base.sha || 'origin/main' }}
+        BURROW_FAIL: ${{ inputs.fail-on-tampering }}
+        BURROW_IGNORE: ${{ inputs.ignore }}

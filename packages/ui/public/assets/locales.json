@@ -257,7 +257,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "fr": {
    "act.waitingSession": "En attente d'une session",
@@ -494,7 +502,15 @@
    "app.profile.careful": "Prudent : tout me demander",
    "app.profile.normal": "Normal : mes règles",
    "app.profile.trust": "Confiance : lectures, modifs dans le projet, commandes de dev",
-   "app.costAlert": "Prévenir quand une tâche dépasse (tokens, 0 = jamais)"
+   "app.costAlert": "Prévenir quand une tâche dépasse (tokens, 0 = jamais)",
+   "pet.v.tampered": "tests modifiés ?",
+   "pet.undo": "Annuler la tâche",
+   "pet.undoSure": "Sûr ? Clique encore",
+   "app.proofGate": "Preuve de fin",
+   "app.proofGate.off": "Désactivée",
+   "app.proofGate.warn": "L'afficher",
+   "app.proofGate.enforce": "Renvoyer l'agent une fois pour prouver (consomme des tokens)",
+   "app.checkpoints": "Point de restauration avant chaque tâche (git, annulation en un clic)"
   },
   "es": {
    "act.waitingSession": "Esperando una sesión",
@@ -731,7 +747,15 @@
    "app.profile.careful": "Prudente",
    "app.profile.normal": "Normal",
    "app.profile.trust": "Confianza",
-   "app.costAlert": "Avisar si una tarea supera (tokens)"
+   "app.costAlert": "Avisar si una tarea supera (tokens)",
+   "pet.v.tampered": "¿tests cambiados?",
+   "pet.undo": "Deshacer",
+   "pet.undoSure": "¿Seguro? Otra vez",
+   "app.proofGate": "Prueba de fin",
+   "app.proofGate.off": "No",
+   "app.proofGate.warn": "Mostrar",
+   "app.proofGate.enforce": "Devolver al agente una vez (usa tokens)",
+   "app.checkpoints": "Punto de restauración antes de cada tarea"
   },
   "de": {
    "act.waitingSession": "Warte auf eine Sitzung",
@@ -968,7 +992,15 @@
    "app.profile.careful": "Vorsichtig",
    "app.profile.normal": "Normal",
    "app.profile.trust": "Vertrauen",
-   "app.costAlert": "Warnen ab (Tokens pro Aufgabe)"
+   "app.costAlert": "Warnen ab (Tokens pro Aufgabe)",
+   "pet.v.tampered": "Tests geändert?",
+   "pet.undo": "Rückgängig",
+   "pet.undoSure": "Sicher? Nochmal",
+   "app.proofGate": "Nachweis",
+   "app.proofGate.off": "Aus",
+   "app.proofGate.warn": "Anzeigen",
+   "app.proofGate.enforce": "Agent einmal zurückschicken (kostet Tokens)",
+   "app.checkpoints": "Wiederherstellungspunkt vor jeder Aufgabe"
   },
   "it": {
    "act.waitingSession": "In attesa di una sessione",
@@ -1205,7 +1237,15 @@
    "app.profile.careful": "Prudente",
    "app.profile.normal": "Normale",
    "app.profile.trust": "Fiducia",
-   "app.costAlert": "Avvisa oltre (token per attività)"
+   "app.costAlert": "Avvisa oltre (token per attività)",
+   "pet.v.tampered": "test modificati?",
+   "pet.undo": "Annulla",
+   "pet.undoSure": "Sicuro? Di nuovo",
+   "app.proofGate": "Prova di fine",
+   "app.proofGate.off": "No",
+   "app.proofGate.warn": "Mostra",
+   "app.proofGate.enforce": "Rimanda l'agente una volta (usa token)",
+   "app.checkpoints": "Punto di ripristino prima di ogni attività"
   },
   "pt": {
    "act.waitingSession": "Aguardando uma sessão",
@@ -1442,7 +1482,15 @@
    "app.profile.careful": "Cuidadoso",
    "app.profile.normal": "Normal",
    "app.profile.trust": "Confiança",
-   "app.costAlert": "Avisar acima de (tokens por tarefa)"
+   "app.costAlert": "Avisar acima de (tokens por tarefa)",
+   "pet.v.tampered": "testes alterados?",
+   "pet.undo": "Desfazer",
+   "pet.undoSure": "Certeza? De novo",
+   "app.proofGate": "Prova de conclusão",
+   "app.proofGate.off": "Não",
+   "app.proofGate.warn": "Mostrar",
+   "app.proofGate.enforce": "Mandar o agente de volta uma vez (usa tokens)",
+   "app.checkpoints": "Ponto de restauração antes de cada tarefa"
   },
   "nl": {
    "act.waitingSession": "Wacht op een sessie",
@@ -1679,7 +1727,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "pl": {
    "act.waitingSession": "Czeka na sesję",
@@ -1916,7 +1972,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "tr": {
    "act.waitingSession": "Oturum bekleniyor",
@@ -2153,7 +2217,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "ru": {
    "act.waitingSession": "Ожидание сессии",
@@ -2390,7 +2462,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "uk": {
    "act.waitingSession": "Очікування сесії",
@@ -2627,7 +2707,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "ja": {
    "act.waitingSession": "セッションを待っています",
@@ -2864,7 +2952,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "zh": {
    "act.waitingSession": "等待会话",
@@ -3101,7 +3197,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "ko": {
    "act.waitingSession": "세션을 기다리는 중",
@@ -3338,7 +3442,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "hi": {
    "act.waitingSession": "सेशन का इंतज़ार",
@@ -3575,7 +3687,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "ar": {
    "act.waitingSession": "بانتظار جلسة",
@@ -3812,7 +3932,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "id": {
    "act.waitingSession": "Menunggu sesi",
@@ -4049,7 +4177,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "vi": {
    "act.waitingSession": "Đang chờ phiên",
@@ -4286,7 +4422,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "th": {
    "act.waitingSession": "กำลังรอเซสชัน",
@@ -4523,7 +4667,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   },
   "sv": {
    "act.waitingSession": "Väntar på en session",
@@ -4760,7 +4912,15 @@
    "app.profile.careful": "Careful: ask me everything",
    "app.profile.normal": "Normal: my rules",
    "app.profile.trust": "Trust: reads, edits in the project, dev commands",
-   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)"
+   "app.costAlert": "Warn when a task uses more than (tokens, 0 = never)",
+   "pet.v.tampered": "tests changed to pass?",
+   "pet.undo": "Undo task",
+   "pet.undoSure": "Sure? Click again",
+   "app.proofGate": "Proof of done",
+   "app.proofGate.off": "Off",
+   "app.proofGate.warn": "Show it",
+   "app.proofGate.enforce": "Send the agent back once to prove it (uses tokens)",
+   "app.checkpoints": "Restore point before each task (git, one-click undo)"
   }
  }
 }

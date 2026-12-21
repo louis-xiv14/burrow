@@ -108,6 +108,8 @@ function fillSettings() {
   $("h-focus").checked = !!pt.focus; $("h-hotkeys").checked = pt.hotkeys !== false;
   $("h-autofix").checked = config.autofix !== "off";
   $("h-profile").value = config.rules?.profile || "normal";
+  $("h-proof").value = config.proofGate || "warn";
+  $("h-checkpoints").checked = config.checkpoints !== false;
   $("h-cost").value = config.costAlert ?? 2000000;
   if (document.activeElement !== $("h-allow")) $("h-allow").value = (config.rules?.allow || []).join("\n");
   if (document.activeElement !== $("h-deny")) $("h-deny").value = (config.rules?.deny || []).join("\n");
@@ -152,6 +154,8 @@ $("h-hotkeys").onchange = (e) => savePet({ hotkeys: e.target.checked });
 const lines = (el) => el.value.split("\n").map((s) => s.trim()).filter(Boolean);
 const saveRules = () => save({ rules: { ...config.rules, allow: lines($("h-allow")), deny: lines($("h-deny")), profile: $("h-profile").value } });
 $("h-profile").onchange = saveRules;
+$("h-proof").onchange = (e) => save({ proofGate: e.target.value });
+$("h-checkpoints").onchange = (e) => save({ checkpoints: e.target.checked });
 $("h-cost").onchange = (e) => save({ costAlert: Math.max(0, Number(e.target.value) || 0) });
 $("h-allow").onchange = saveRules; $("h-deny").onchange = saveRules;
 $("h-autofix").onchange = (e) => save({ autofix: e.target.checked ? "on" : "off" });

@@ -6,14 +6,16 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 import type { BurrowEvent } from "./events.js";
 import type { StageState } from "./session.js";
-import { loops, offTopic, receipt, repeated, skillFor, verify, type Evidence, type Step, type Verdict } from "./insights.js";
+import { loops, offTopic, receipt, receiptJson, repeated, skillFor, verify, type Evidence, type Step, type Verdict } from "./insights.js";
 import { sanitizeRules, type Rules } from "./rules.js";
+import { analyzeToolCall, isTestFile, type Tamper } from "./tamper.js";
+import { statSync } from "node:fs";
 
 export interface Tip { key: string; text: string; at: number; tone: "info" | "warn" }
 export interface Offer { kind: "rule" | "team" | "skill"; label: string; value: string }
-interface Trace { steps: Step[]; evidence: Evidence[]; cleanStreak: number; stallOpen?: { at: number; tool: string; limit: number; leeway: number; worst: "slow" | "stuck" }; tipped: Set<string> }
-export interface Counters { autoAllowed: number; autoDenied: number; autofixed: number; stalls: number; falseAlarms: number; loops: number; unverified: number; proved: number }
-const zero = (): Counters => ({ autoAllowed: 0, autoDenied: 0, autofixed: 0, stalls: 0, falseAlarms: 0, loops: 0, unverified: 0, proved: 0 });
+interface Trace { steps: Step[]; evidence: Evidence[]; tampered: Tamper[]; offTopic?: boolean; cleanStreak: number; stallOpen?: { at: number; tool: string; limit: number; leeway: number; worst: "slow" | "stuck" }; tipped: Set<string> }
+export interface Counters { tampered: number; autoAllowed: number; autoDenied: number; autofixed: number; stalls: number; falseAlarms: number; loops: number; unverified: number; proved: number }
+const zero = (): Counters => ({ tampered: 0, autoAllowed: 0, autoDenied: 0, autofixed: 0, stalls: 0, falseAlarms: 0, loops: 0, unverified: 0, proved: 0 });
 const day = (t = Date.now()) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 export class Coach {
@@ -36,7 +38,7 @@ export class Coach {
   }
   private trace(id: string): Trace {
     let t = this.traces.get(id);
-    if (!t) { t = { steps: [], evidence: [], cleanStreak: 0, tipped: new Set() }; this.traces.set(id, t); }
+    if (!t) { t = { steps: [], evidence: [], tampered: [], cleanStreak: 0, tipped: new Set() }; this.traces.set(id, t); }
     return t;
   }
   private tip(st: StageState & { tip?: Tip }, t: Trace, key: string, text: string, tone: Tip["tone"] = "warn") {
@@ -49,7 +51,7 @@ export class Coach {
   onEvent(ev: BurrowEvent, st: StageState & { tip?: Tip; leeway?: number; loop?: string; verdict?: Verdict }, extra: { installedSkills: () => Set<string> }) {
     const t = this.trace(ev.sessionId);
     if (ev.hook === "UserPromptSubmit") {
-      t.steps = []; t.evidence = []; t.tipped.clear(); st.verdict = undefined; st.loop = undefined; st.tip = undefined;
+      t.steps = []; t.evidence = []; t.tampered = []; t.offTopic = false; t.tipped.clear(); st.verdict = undefined; st.loop = undefined; st.tip = undefined;
       if (ev.prompt) {
         this.prompts = [...this.prompts, ev.prompt].slice(-60);
         const skill = skillFor(this.prompts, extra.installedSkills());
@@ -58,7 +60,20 @@ export class Coach {
         if (rep) this.tip(st, t, "repeat:" + rep, `"${rep}…" again: worth turning into a skill`, "info");
       }
     }
-    if (ev.hook === "PreToolUse" && ev.tool) t.steps.push({ at: ev.at, tool: ev.tool, command: ev.command, file: ev.file });
+    if (ev.hook === "PreToolUse" && ev.tool) {
+      t.steps.push({ at: ev.at, tool: ev.tool, command: ev.command, file: ev.file });
+      // test tampering, seen in the edit itself (for a full rewrite, against the file as it is now)
+      let previous: string | undefined;
+      if (/^(Write|write_file)$/i.test(ev.tool) && ev.file && isTestFile(ev.file)) {
+        try { if (statSync(ev.file).size < 400_000) previous = readFileSync(ev.file, "utf8"); } catch { previous = ""; }
+      }
+      const found = analyzeToolCall(ev.tool, ev.input, previous);
+      if (found.length) {
+        t.tampered = [...t.tampered, ...found].slice(-20);
+        this.bump("tampered");
+        this.tip(st, t, "tamper:" + found[0].kind + found[0].file, `Test tampering? ${found[0].detail}`);
+      }
+    }
     if ((ev.hook === "PostToolUse" || ev.hook === "PostToolUseFailure") && ev.tool) {
       const ok = ev.hook === "PostToolUse" && ev.ok !== false;
       const open = [...t.steps].reverse().find((s) => s.ok === undefined && s.tool === ev.tool);
@@ -69,7 +84,7 @@ export class Coach {
       const lp = loops(t.steps);
       if (lp && st.loop !== lp) { st.loop = lp; this.bump("loops"); this.tip(st, t, "loop", `Going in circles: ${lp}`); }
       const ot = offTopic(t.steps, st.prompt);
-      if (ot) this.tip(st, t, "off:" + ot, `Heads up: ${ot}`);
+      if (ot) { t.offTopic = true; this.tip(st, t, "off:" + ot, `Heads up: ${ot}`); }
     }
     if (t.steps.length > 400) t.steps = t.steps.slice(-300);
   }
@@ -84,9 +99,9 @@ export class Coach {
   }
 
   /** The task ended: was "done" proven? Writes a receipt you can paste in a pull request. */
-  onStop(ev: BurrowEvent, st: StageState & { verdict?: Verdict; receipt?: string; tip?: Tip }) {
+  onStop(ev: BurrowEvent, st: StageState & { verdict?: Verdict; receipt?: string; tip?: Tip; loop?: string; checkpoint?: { sha: string } }) {
     const t = this.trace(ev.sessionId);
-    const v = verify(t.steps, ev.lastMessage, t.evidence);
+    const v = verify(t.steps, ev.lastMessage, t.evidence, t.tampered, { loop: !!st.loop, offTopic: t.offTopic });
     st.verdict = v;
     if (v.status === "unverified") this.bump("unverified");
     if (v.status === "proved") this.bump("proved");
@@ -95,7 +110,11 @@ export class Coach {
       try {
         const dir = join(this.dir, "receipts"); mkdirSync(dir, { recursive: true });
         const file = join(dir, `${day()}-${st.project.replace(/[^\w.-]/g, "_")}-${new Date().toTimeString().slice(0, 8).replace(/:/g, "")}.md`);
-        writeFileSync(file, receipt({ project: st.project, prompt: st.prompt, steps: t.steps, verdict: v, ms: st.stats.promptAt ? Date.now() - st.stats.promptAt : 0, tokens: st.tokens, evidence: t.evidence }));
+        const base = { project: st.project, prompt: st.prompt, steps: t.steps, verdict: v, ms: st.stats.promptAt ? Date.now() - st.stats.promptAt : 0, tokens: st.tokens, evidence: t.evidence, checkpoint: st.checkpoint?.sha };
+        writeFileSync(file, receipt(base));
+        const hashes: Record<string, string> = {};
+        for (const s of t.steps) if (s.file && !(s.file in hashes)) { try { hashes[s.file] = createHash("sha256").update(readFileSync(s.file)).digest("hex"); } catch { /* deleted */ } }
+        writeFileSync(file.replace(/\.md$/, ".json"), JSON.stringify(receiptJson({ ...base, agent: st.source ?? "claude-code", hashes }), null, 2));
         st.receipt = file;
       } catch { /* read-only home */ }
     }
@@ -143,6 +162,7 @@ export class Coach {
       n("autofixed") && `${n("autofixed")} hung command${n("autofixed") > 1 ? "s" : ""} unstuck`,
       n("unverified") && `${n("unverified")} not verified`,
       n("loops") && `${n("loops")} loop${n("loops") > 1 ? "s" : ""} spotted`,
+      n("tampered") && `${n("tampered")} test change${n("tampered") > 1 ? "s" : ""} to check`,
     ].filter(Boolean);
     return parts.length ? `While you were away (${Math.round(gap / 60000)} min): ${parts.join(" · ")}` : null;
   }

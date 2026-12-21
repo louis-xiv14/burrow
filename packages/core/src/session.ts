@@ -3,6 +3,7 @@ import { classify, type Theme } from "./classifier.js";
 import { lineDelta, readTodos, toolKind, type BurrowEvent, type ToolKind } from "./events.js";
 import type { BurrowConfig } from "./config.js";
 import { shortCount } from "./usage.js";
+import type { Verdict } from "./insights.js";
 
 /** 1 = mini card, 2 = small scene, 3 = full Mission Control. */
 export type Tier = 1 | 2 | 3;
@@ -33,6 +34,8 @@ export interface StageState {
   /** A hung command Burrow stopped during this task (auto-fix), and whether it already told the agent to go on. */
   fixed?: { command: string; at: number; min: number };
   nudged?: boolean;
+  /** The proof gate already sent the agent back once in this task. */
+  proofNudged?: boolean;
   /** Hopper answered a permission by himself, following one of your rules. */
   auto?: { behavior: "allow" | "deny"; what: string; rule: string; at: number };
   /** Something Hopper offers: a rule after you allowed the same thing several times, or a repo's team rules. */
@@ -43,7 +46,9 @@ export interface StageState {
   leeway?: number;
   loop?: string;
   /** Was "done" proven? Set when the task ends. */
-  verdict?: { status: "proved" | "unverified" | "failed" | "none"; edits: number; tests: number; testsOk: boolean | null; warnings: string[] };
+  verdict?: Verdict;
+  /** The restore point saved before this task (git, refs/burrow/…), for one-click undo. */
+  checkpoint?: { sha: string; root: string; at: number };
   /** Where the task's receipt was written. */
   receipt?: string;
   /** Tokens used by the session so far, read from the agent's transcript (Claude Code). */
@@ -138,7 +143,7 @@ export class Session {
       case "UserPromptSubmit": {
         const c = classify(ev.prompt ?? "", this.cfg.keywords as never);
         s.prompt = ev.prompt ?? null;
-        s.fixed = undefined; s.nudged = false;
+        s.fixed = undefined; s.nudged = false; s.proofNudged = false;
         s.theme = c.theme;
         s.subject = c.subject;
         s.tier = 1;

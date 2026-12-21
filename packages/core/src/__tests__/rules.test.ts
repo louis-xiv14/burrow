@@ -52,3 +52,11 @@ test("bypass tricks are caught", () => {
   assert.equal(decide(R2, { tool: "Bash", command: "npm test > out.log 2>&1", cwd }).behavior, "allow");
   assert.equal(decide(R2, { tool: "Bash", command: "npm test 2>/dev/null", cwd }).behavior, "allow");
 });
+
+test("real-incident commands are always asked", () => {
+  const all = { allow: ["Bash(*)"], deny: [] };
+  for (const c of ['rm -rf "$D"/', "rm -rf $BUILD_DIR/*", 'rm -rf "$(cygpath -u C:)"', "rsync -a --delete src/ ~/", "git reset --hard", "git clean -fdx", "git checkout .", "git stash clear", "rmdir /s /q D:\\", "Remove-Item -Recurse -Force C:\\Users"]) {
+    assert.equal(decide(all, { tool: "Bash", command: c, cwd }).behavior, "ask", c);
+  }
+  assert.equal(decide(all, { tool: "Bash", command: "git checkout -b feature", cwd }).behavior, "allow");
+});

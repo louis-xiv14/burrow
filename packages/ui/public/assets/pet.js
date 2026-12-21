@@ -166,6 +166,8 @@ function pose(s, t, now) {
   }
   else if (a === "typing") { o.laptop = true; o.bob += (t / 90 | 0) % 2 * 2; }
   else if (a === "running" || a === "delegating" || a === "browsing") o.bob += Math.abs(Math.sin(t / 140)) * 10;
+  else if ((a === "done" || a === "celebrating") && (s.verdict?.tampered?.length || s.verdict?.status === "failed")) { f.mouth = true; f.blink = (t % 900) < 120; o.mark = "!"; }   // "done", but not really
+  else if ((a === "done" || a === "celebrating") && s.verdict?.status === "unverified") { f.flip = (t / 1300 | 0) % 2 === 1; o.mark = "?"; }
   else if (a === "done" || a === "celebrating") { f.up = true; f.mouth = true; o.sparks = true; }
   else if (a === "failed" || a === "stuck") { f.blink = (t / 400 | 0) % 2 === 1; f.mouth = true; o.cloud = true; }
   else if (a === "searching" || a === "reading") f.blink = (t % 2200) < 150;
@@ -180,7 +182,9 @@ function label(s) {
   if (s.action === "done") {
     const v = s.verdict?.status;
     const base = tr("pet.done", { p: s.project });
-    return v && v !== "none" ? (v === "proved" ? base : base.replace(/\s*✓/, "")) + " · " + tr("pet.v." + v) : base;
+    const sc = s.verdict?.score, score = sc != null ? ` · ${sc}/100` : "";
+    if (s.verdict?.tampered?.length) return `${s.project} · ${tr("pet.v.tampered")}${score}`;
+    return v && v !== "none" ? `${s.project} · ${tr("pet.v." + v)}${score}` : base;
   }
   if (s.fixed && Date.now() - s.fixed.at < 30000) return tr("pet.fixed", { c: shortCmd(s.fixed.command), x: s.fixed.min });
   if (s.auto && Date.now() - s.auto.at < 6000) return tr(s.auto.behavior === "allow" ? "pet.autoAllow" : "pet.autoDeny", { c: shortCmd(s.auto.what) });
@@ -192,7 +196,7 @@ function label(s) {
   return actionLabel(s);
 }
 
-const bubbleColor = (s) => s.tip && Date.now() - s.tip.at < 12000 && s.action !== "done" ? (s.tip.tone === "warn" ? "#fbbf24" : "#a78bfa") : s.action === "done" && s.verdict?.status === "unverified" ? "#fbbf24" : s.action === "done" && s.verdict?.status === "failed" ? "#ef4444" : s.auto && Date.now() - s.auto.at < 6000 ? (s.auto.behavior === "allow" ? "#4ade80" : "#f87171") : s.fixed && Date.now() - s.fixed.at < 30000 ? "#38bdf8" : s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
+const bubbleColor = (s) => s.action === "done" && s.verdict?.tampered?.length ? "#ef4444" : s.tip && Date.now() - s.tip.at < 12000 && s.action !== "done" ? (s.tip.tone === "warn" ? "#fbbf24" : "#a78bfa") : s.action === "done" && s.verdict?.status === "unverified" ? "#fbbf24" : s.action === "done" && s.verdict?.status === "failed" ? "#ef4444" : s.auto && Date.now() - s.auto.at < 6000 ? (s.auto.behavior === "allow" ? "#4ade80" : "#f87171") : s.fixed && Date.now() - s.fixed.at < 30000 ? "#38bdf8" : s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
 
 // ---------- panels ----------
 function bubble(s, right, bottom, maxW) {
@@ -569,7 +573,7 @@ function offerCard(s) {
   hit(x + 24 + bw, y + 60, bw, 26, () => reply(false));
 }
 
-let paused = false, welcome = null, week = null;
+let paused = false, welcome = null, week = null, undoArm = null;
 const loadWeek = () => api(token, "/api/week").then((r) => r.json()).then((j) => { week = j.week; paused = !!j.paused; }).catch(() => {});
 function setPause(v) { api(token, "/api/pause", { method: "POST", body: JSON.stringify(v === undefined ? {} : { paused: v }) }).then((r) => r.json()).then((j) => { paused = j.paused; }).catch(() => {}); }
 function overlays(now, main, groundY, S) {
@@ -584,10 +588,25 @@ function overlays(now, main, groundY, S) {
     lines.forEach((l, i) => text(l, x + 12, y + 18 + i * 20, "#ccfbf1", 17));
     hit(x, y, w, h, () => { welcome = null; });
   }
+  let bx = W - 24 * S - 8 - 6;
   if (main?.action === "done" && main.receipt) {
-    const t1 = tr("pet.receipt"), w = tw(t1, 16) + 16, x = W - 24 * S - 8 - w - 6, y = groundY - 26;
+    const t1 = tr("pet.receipt"), w = tw(t1, 16) + 16; bx -= w;
+    const x = bx, y = groundY - 26;
     box(x, y, w, 22, "#1f2937"); text(t1, x + 8, y + 12, "#e5e7eb", 16);
     hit(x, y, w, 22, () => api(token, "/api/receipt/open", { method: "POST", body: JSON.stringify({ sessionId: main.sessionId }) }).catch(() => {}));
+    bx -= 6;
+  }
+  // undo everything the agent did in this task (two clicks: the second one confirms)
+  if (main && main.checkpoint && (main.action === "done" || main.verdict)) {
+    const arm = undoArm && undoArm.id === main.sessionId && now - undoArm.at < 4000;
+    const t1 = arm ? tr("pet.undoSure") : tr("pet.undo"), w = tw(t1, 16) + 16; bx -= w;
+    const x = bx, y = groundY - 26;
+    box(x, y, w, 22, arm ? "#7f1d1d" : "#1f2937"); text(t1, x + 8, y + 12, arm ? "#fecaca" : "#e5e7eb", 16);
+    hit(x, y, w, 22, () => {
+      if (!arm) { undoArm = { id: main.sessionId, at: Date.now() }; return; }
+      undoArm = null;
+      api(token, "/api/undo", { method: "POST", body: JSON.stringify({ sessionId: main.sessionId, confirm: true }) }).then(() => sfx.ok()).catch(() => {});
+    });
   }
 }
 function wrap(t, size, max) {

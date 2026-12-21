@@ -2,13 +2,14 @@
   "name": "burrow",
   "private": true,
   "version": "0.5.0",
-  "description": "Burrow: a passive, zero-token pixel-art companion and Mission Control for Claude Code.",
+  "description": "Burrow: proof and safety for coding agents (Claude Code, Codex, Cursor\u2026), with a pixel kangaroo. Zero tokens, 100% local.",
   "license": "MIT",
   "workspaces": [
-    "packages/core", "packages/cli"
+    "packages/core",
+    "packages/cli"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present && node scripts/build-action.mjs",
     "test": "npm test --workspaces --if-present"
   },
   "engines": {

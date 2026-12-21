@@ -1,6 +1,6 @@
-# 🦘 Burrow: a desktop pet for Claude Code, Codex and Cursor
+# 🦘 Burrow: proof and safety for coding agents
 
-**A pixel-art kangaroo that acts out what your AI coding agent is doing, live. See at a glance if Claude Code is reading, writing, running tests, waiting for your approval or done, without reading the logs. Zero tokens, open source, macOS, Windows and Linux.**
+**Your coding agent says "done, all tests pass". Burrow checks it. A pixel kangaroo watches Claude Code, Codex and Cursor work, proves what really ran, catches tests that were skipped or weakened, answers permissions with your rules, blocks the commands that wipe drives, and undoes a whole task in one click. Zero tokens, 100% local, open source, macOS, Windows and Linux.**
 
 <p align="center">
 <a href="https://github.com/louis-xiv14/burrow/stargazers"><img src="https://img.shields.io/github/stars/louis-xiv14/burrow?style=flat" alt="GitHub stars"></a>
@@ -8,6 +8,23 @@
 <img src="https://img.shields.io/badge/tokens-0-blue" alt="Uses zero tokens">
 <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS, Windows, Linux">
 </p>
+
+### Why
+
+- Agents report success that never happened. [One developer checked 101 "tests pass" claims](https://dev.to/vinzenz_eiberger/i-checked-101-tests-pass-claims-from-my-ai-coding-agents-35-werent-true-h6n) from his agents: 35% were not true, mostly because the tests had passed *before* the last edit.
+- Agents make red tests green by changing the test: a `skip`, a removed assertion, `toBe(42)` turned into `toBeTruthy()`, a deleted test file.
+- Agents run `rm -rf` on the wrong folder ([example](https://github.com/anthropics/claude-code/issues/10077)). Empty variables, drive paths, cleanups gone wrong: it keeps happening, in every tool.
+
+Burrow sits on the agent's own hooks and checks all of this as it happens, without a model call.
+
+| | What Burrow does |
+|---|---|
+| **Proof** | When a task ends: *verified* (tests ran after the last change and passed), *not verified* or *failing*, with a trust score out of 100. Flags "tests pass" claims with nothing behind them. |
+| **Test tampering** | Spots skipped, deleted, loosened or excluded tests, swallowed errors and regenerated snapshots in the agent's edits, and in pull requests with the [GitHub Action](#github-action-burrow-verify). |
+| **Undo** | A restore point of the whole project before each task (git, your index and branch untouched), including what shell commands changed, which `/rewind` can't undo. One click, or `burrow undo`. |
+| **Your rules** | Hopper answers permissions your rules cover (`Bash(npm test*)`, `Edit(src/**)`), asks you the rest. Some commands are always asked, whatever the rules. |
+| **Receipts** | Every task gets a receipt (Markdown + open [agent-receipt](docs/agent-receipt.md) JSON): files, commands, approvals, warnings, a badge for your PR. |
+| **Watching** | Stalls (waiting ≠ stuck), loops, off-topic changes, a full context, costly tasks, and an emergency pause for every agent. |
 
 Hopper sits in the corner of your screen while you work with Claude, Codex, Cursor, Copilot or Gemini. Claude reads a file, Hopper reads. Claude writes code, Hopper types on his little laptop. A test fails, a grey cloud rains on him. Claude needs your permission, Hopper waves an **Allow / Deny** card you can click right there. When the work is done, he celebrates.
 
@@ -39,7 +56,7 @@ https://github.com/user-attachments/assets/e2cf6e42-27b6-47be-9814-1ce42632ab58
 - **Allow / Deny from Hopper**: answer Claude Code's permission prompts without switching windows.
 - **One kangaroo per session**: several Claude sessions at once, each with its project name.
 - **Sounds** (8-bit, optional) when Claude finishes or needs you.
-- **Levels up**: every finished task gives XP; levels unlock items around him (plant, lamp, trophy… up to a golden crown).
+- **Levels up**: every finished task gives XP; every 50 levels Hopper grows, then meets a partner, then has a family.
 - **Daily recap card** after 6 pm: tasks, time, lines changed, streak, as a shareable image.
 - **Seasonal events**: Hopper wears a Santa hat from December 1 to January 5. From December to February a winter night falls over the app you code in (Claude, your terminal, Cursor, VS Code…): pixel stars, shooting stars, Santa's sleigh now and then, and snow your cursor blows away. On macOS the snow settles on the window's boxes (with the Accessibility permission); on Windows, and on Linux with X11 and `xdotool`, it settles at the bottom of the window. Clicks go straight through. Turn it off with `"snow": "off"` in `~/.burrow/config.json`.
 - **Naps** when Claude is idle, wanders around, wakes up when you click him.
@@ -65,9 +82,28 @@ https://github.com/user-attachments/assets/e2cf6e42-27b6-47be-9814-1ce42632ab58
 - **Ctrl+Alt+Y / Ctrl+Alt+N** answer permission requests from any app.
 - **Day history** in the recap, and **Share my day**: a 1200×630 card saved to Pictures, ready for X or Discord.
 - **Focus mode**: Hopper only shows up when something needs you.
-- **City skylines** under the winter night: Paris, New York or Tokyo, never in front of your message bar.
 - **Outfits** unlocked with levels (sunglasses, scarf, headphones, cap), **achievements** (night owl, early bird, streaks…), and **koala, wombat or cat** instead of the kangaroo.
 - **Time of day**: Hopper yawns after midnight and has his coffee in the morning.
+
+## GitHub Action: Burrow Verify
+
+Catch test tampering in every pull request, whoever wrote it, with or without Burrow on your machine:
+
+```yaml
+# .github/workflows/burrow-verify.yml
+name: Burrow Verify
+on: pull_request
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: louis-xiv14/burrow@main
+```
+
+It flags skipped, deleted, loosened or excluded tests and regenerated snapshots, with an annotation on each file and a summary on the PR. No dependencies, no network, nothing leaves the runner. Locally: `burrow verify main`.
 
 ## FAQ
 
