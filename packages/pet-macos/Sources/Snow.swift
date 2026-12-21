@@ -16,7 +16,6 @@ final class SnowController: NSObject, WKNavigationDelegate {
     var active = false                  // a listed app is in front
     var winFrame = CGRect.zero          // the followed window, top-left screen coordinates
     var ledges: [[Double]] = []
-    var holes: [[Double]] = []   // frames of what is on screen: the city is drawn around them
     var lastMouse = NSPoint(x: -1, y: -1)
     var axBusy = false
     var askedPermission = false
@@ -138,14 +137,14 @@ final class SnowController: NSObject, WKNavigationDelegate {
             winFrame = r
             let top = NSScreen.screens.first?.frame.maxY ?? 0
             panel.setFrame(NSRect(x: r.minX, y: top - r.maxY, width: r.width, height: r.height), display: true)
-            if moved { holes = []; web.evaluateJavaScript("window.snow && window.snow.scrolled()"); scheduleRefresh(after: 0.25) }
+            if moved { web.evaluateJavaScript("window.snow && window.snow.scrolled()"); scheduleRefresh(after: 0.25) }
             pushGeometry()
         }
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
     func pushGeometry() {
-        guard let data = try? JSONSerialization.data(withJSONObject: ["w": winFrame.width, "h": winFrame.height, "ledges": ledges, "holes": holes]),
+        guard let data = try? JSONSerialization.data(withJSONObject: ["w": winFrame.width, "h": winFrame.height, "ledges": ledges]),
               let json = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.snow && window.snow.geometry(\(json))")
     }
@@ -177,8 +176,7 @@ final class SnowController: NSObject, WKNavigationDelegate {
                 guard let self else { return }
                 self.axBusy = false
                 guard pid == self.appPid, win == self.winFrame else { return }   // stale: the window moved meanwhile
-                self.ledges = found.ledges
-                self.holes = found.holes
+                self.ledges = found
                 self.pushGeometry()
             }
         }
@@ -214,23 +212,20 @@ final class SnowController: NSObject, WKNavigationDelegate {
     /// Create ~/.burrow/snow-debug to get the boxes found written to ~/.burrow/snow-debug.txt.
     static let debugFlag = (ProcessInfo.processInfo.environment["BURROW_HOME"] ?? (NSHomeDirectory() + "/.burrow")) + "/snow-debug"
 
-    static func scan(pid: pid_t, window: CGRect, enableTree: Bool) -> (ledges: [[Double]], holes: [[Double]]) {
+    static func scan(pid: pid_t, window: CGRect, enableTree: Bool) -> [[Double]] {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.25)
         // Electron apps (Claude Desktop, Cursor, VS Code) only build their accessibility tree when asked.
         if enableTree { AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) }
         guard let w = attr(app, kAXFocusedWindowAttribute) ?? attr(app, kAXMainWindowAttribute) else {
             if FileManager.default.fileExists(atPath: debugFlag) { try? "no focused window from Accessibility\n".write(toFile: debugFlag + ".txt", atomically: true, encoding: .utf8) }
-            return ([], [])
+            return []
         }
         // Each node carries the visible area of its scrolling parents, so hidden boxes get no snow.
         let debug = FileManager.default.fileExists(atPath: debugFlag)
         var debugRows: [String] = []
         var queue: [(AXUIElement, Int, CGRect)] = [(w as! AXUIElement, 0, window)]
         var rects: [CGRect] = []
-        var holes: [CGRect] = []
-        let content: Set<String> = ["AXStaticText", "AXTextArea", "AXTextField", "AXImage", "AXButton", "AXLink", "AXHeading",
-                                     "AXCheckBox", "AXPopUpButton", "AXMenuButton", "AXRadioButton", "AXComboBox", "AXSlider", "AXCell", "AXTab"]
         var visited = 0
         while !queue.isEmpty && visited < 3000 {
             let (el, depth, clip) = queue.removeFirst()
@@ -239,10 +234,6 @@ final class SnowController: NSObject, WKNavigationDelegate {
             var childClip = clip
             if let r = frame(el) {
                 if role == "AXScrollArea" || role == "AXWebArea" { childClip = clip.intersection(r) }
-                // everything readable or clickable on screen is kept clear of the city
-                let seen = r.intersection(clip)
-                if content.contains(role), !seen.isNull, seen.width >= 3, seen.height >= 3, holes.count < 900,
-                   !(seen.width > window.width * 0.97 && seen.height > window.height * 0.9) { holes.append(seen) }
                 let top = r.minY
                 let visible = top >= clip.minY + 2 && top <= clip.maxY - 6 && r.maxX > clip.minX && r.minX < clip.maxX
                 if visible, r.width >= 60, r.height >= 18, r.height < window.height * 0.9 {
@@ -261,8 +252,6 @@ final class SnowController: NSObject, WKNavigationDelegate {
                     if keep {
                         let x0 = max(r.minX, clip.minX), x1 = min(r.maxX, clip.maxX)
                         if x1 - x0 >= 40 { rects.append(CGRect(x: x0, y: top, width: x1 - x0, height: r.height)) }
-                        let seen = r.intersection(clip)
-                        if !seen.isNull, holes.count < 900 { holes.append(seen) }
                     }
                 }
                 if childClip.isEmpty { continue }   // nothing below is on screen
@@ -280,10 +269,9 @@ final class SnowController: NSObject, WKNavigationDelegate {
             if kept.count >= 120 { break }
         }
         if debug {
-            let text = "trusted=\(AXIsProcessTrusted()) visited=\(visited) ledges=\(kept.count) holes=\(holes.count)\n" + debugRows.joined(separator: "\n")
+            let text = "trusted=\(AXIsProcessTrusted()) visited=\(visited) ledges=\(kept.count)\n" + debugRows.joined(separator: "\n")
             try? text.write(toFile: debugFlag.replacingOccurrences(of: "snow-debug", with: "snow-debug.txt"), atomically: true, encoding: .utf8)
         }
-        return (kept.map { [Double($0.minX - window.minX), Double($0.minY - window.minY), Double($0.width)] },
-                holes.map { [Double($0.minX - window.minX), Double($0.minY - window.minY), Double($0.width), Double($0.height)] })
+        return kept.map { [Double($0.minX - window.minX), Double($0.minY - window.minY), Double($0.width)] }
     }
 }
