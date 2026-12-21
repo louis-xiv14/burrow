@@ -8,6 +8,11 @@ In Claude Code, Burrow is **100% passive: it listens to Claude Code's hooks and 
 
 <p align="center"><img src="docs/demo.gif" width="800" alt="Hopper, a pixel kangaroo, acts out what Claude Code is doing: reading a file, writing code, running tests, asking to approve git push, then celebrating when the task is done."></p>
 
+
+
+https://github.com/user-attachments/assets/e2cf6e42-27b6-47be-9814-1ce42632ab58
+
+
 ## Themes
 
 <p align="center"><img src="docs/winter.gif" width="720" alt="Winter night theme: pixel stars, shooting stars, snow settling on the window and Santa's sleigh crossing the sky."></p>
