@@ -10,6 +10,7 @@ import { PermissionBroker, permissionResponse, type PendingPermission } from "./
 import { TOKEN_HEADER } from "./hooksConfig.js";
 import { loadLocales, resolveLang, tr } from "./i18n.js";
 import { adapt, SOURCES, SOURCE_LABEL, type Source } from "./adapters.js";
+import { stallOf } from "./stall.js";
 import { ITEMS, ProgressStore, recapText, type DayStats, type Progress, type ProgressEvent } from "./progress.js";
 import { sanitize, saveConfig, type BurrowConfig } from "./config.js";
 
@@ -156,7 +157,15 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
   const pushProgress = (event: ProgressEvent | null) => broadcast({ type: "progress", progress: progress.get(), today: liveToday(), event });
   // The recap follows the work as it happens (not only when a task ends), and rolls over at midnight.
   let progressDirty = false;
-  const progressTimer = setInterval(() => { if (progressDirty || new Date().getSeconds() < 5) { progressDirty = false; pushProgress(null); } }, 5000);
+  const progressTimer = setInterval(() => {
+    if (progressDirty || new Date().getSeconds() < 5) { progressDirty = false; pushProgress(null); }
+    // Hooks send nothing while a tool runs: check every session for a silence too long for what it is doing.
+    const now = Date.now();
+    for (const st of store.all()) {
+      const stall = stallOf(st, now);
+      if (stall !== st.stall) { st.stall = stall; broadcast({ type: "stage", session: st }); }
+    }
+  }, 5000);
   progressTimer.unref?.();
 
   const broker = new PermissionBroker((pending) => broadcast({ type: "permissions", pending }));

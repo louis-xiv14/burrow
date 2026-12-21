@@ -101,6 +101,15 @@ function sparkle(cx, cy, r0, t, c = "#fde047") {
   }
 }
 
+/** A pixel "?" or "!" over Hopper's head when the agent has gone quiet. */
+const MARKS = { "?": [".XXX.", "X...X", "...X.", "..X..", ".....", "..X.."], "!": ["..X..", "..X..", "..X..", "..X..", ".....", "..X.."] };
+function mark(ch, x, y, S, t) {
+  const k = Math.max(3, S - 1), dy = Math.sin(t / 220) * 2;
+  // a dark outline first, so the mark reads on light and dark windows alike
+  MARKS[ch].forEach((row, i) => [...row].forEach((c, j) => { if (c === "X") R(x + j * k - 2, y + i * k + dy - 2, k + 4, k + 4, "#0b1020"); }));
+  MARKS[ch].forEach((row, i) => [...row].forEach((c, j) => { if (c === "X") R(x + j * k, y + i * k + dy, k, k, ch === "!" ? "#f97316" : "#e2e8f0"); }));
+}
+
 /** Pose for a session's kangaroo. Returns { f, bob, laptop, cloud, sparks }. */
 function pose(s, t, now) {
   const a = s.action, f = { blink: (t % 3100) < 140 }, o = { f, bob: Math.sin(t / 700) > 0.6 ? 1 : 0 };
@@ -108,6 +117,12 @@ function pose(s, t, now) {
   if (jumped < 1600) o.bob += Math.abs(Math.sin(jumped / 130)) * 22 * (1 - jumped / 1600);
   const waiting = a === "waiting-permission" || permissions.some((p) => p.sessionId === s.sessionId);
   if (waiting) { f.up = (t / 260 | 0) % 2 === 1; f.mouth = true; }
+  else if (s.stall) {
+    // no news from the agent for a while: Hopper looks around (slow), then worries (stuck)
+    f.flip = (t / 1300 | 0) % 2 === 1;
+    if (s.stall === "stuck") { f.mouth = true; f.blink = (t % 900) < 120; o.bob += (t / 110 | 0) % 2; }
+    o.mark = s.stall === "stuck" ? "!" : "?";
+  }
   else if (a === "typing") { o.laptop = true; o.bob += (t / 90 | 0) % 2 * 2; }
   else if (a === "running" || a === "delegating" || a === "browsing") o.bob += Math.abs(Math.sin(t / 140)) * 10;
   else if (a === "done" || a === "celebrating") { f.up = true; f.mouth = true; o.sparks = true; }
@@ -119,10 +134,11 @@ function pose(s, t, now) {
 function label(s) {
   if (permissions.some((p) => p.sessionId === s.sessionId)) return tr("act.waitingPermission");
   if (s.action === "done") return tr("pet.done", { p: s.project });
+  if (s.stall) return tr(s.stall === "stuck" ? "pet.stuck" : "pet.slow", { x: Math.max(1, Math.floor((Date.now() - s.updatedAt) / 60000)) });
   return actionLabel(s);
 }
 
-const bubbleColor = (s) => s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
+const bubbleColor = (s) => s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
 
 // ---------- panels ----------
 function bubble(s, right, bottom, maxW) {
@@ -302,6 +318,7 @@ function draw(t) {
       roo(mx, oy, S, po.f);
       if (po.laptop) laptop(mx, oy, S, t);
       if (po.sparks || lvl) sparkle(mx + 12 * S, oy + 8 * S, 48, t);
+      if (po.mark) mark(po.mark, mx + 2 * S, oy - 6 * S, S, t);
       if (po.cloud) { R(mx + 30, oy - 4, 40, 10, "#4b5563"); R(mx + 38, oy - 10, 24, 8, "#4b5563"); for (let k = 0; k < 4; k++) R(mx + 34 + k * 9, oy + 8 + ((t / 60 + k * 3) % 10), 2, 5, "#60a5fa"); }
       hit(mx, oy, 24 * S, 24 * S, () => petClick(main.sessionId, mx + 12 * S, oy));
 

@@ -27,6 +27,8 @@ export interface StageState {
   tier: Tier;
   action: Action;
   current: { tool?: string; file?: string; command?: string; pattern?: string };
+  /** Set by the daemon's stall detector when nothing has happened for a while (see stall.ts). */
+  stall?: "slow" | "stuck";
   lastResult: { ok: boolean; label: string; at: number } | null;
   tasks: Task[];
   agents: AgentActor[];
@@ -100,6 +102,7 @@ export class Session {
     const now = ev.at;
     const s = this.s;
     s.updatedAt = now;
+    s.stall = undefined;   // any news from the agent means it is alive
     if (ev.cwd && s.project === "project") s.project = projectName(ev.cwd);
     if (ev.cwd && !s.cwd) s.cwd = ev.cwd;
     // Work reported for a task Burrow never saw start (Burrow restarted in the middle of it, or
