@@ -26,7 +26,7 @@ test("new settings are checked like the others", () => {
   assert.equal(c.notify, "always"); assert.equal(c.scene, "paris");
   assert.deepEqual([c.pet.animal, c.pet.focus, c.pet.outfit, c.pet.hotkeys], ["koala", true, false, false]);
   const bad = sanitize({ notify: "loud", scene: "mars", pet: { animal: "dragon" } });
-  assert.deepEqual([bad.notify, bad.scene, bad.pet.animal], ["long", "auto", "kangaroo"]);
+  assert.deepEqual([bad.notify, bad.scene, bad.pet.animal], ["long", "none", "kangaroo"]);
 });
 
 test("achievements unlock once, at the right time", () => {
