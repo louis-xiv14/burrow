@@ -236,7 +236,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "fr": {
    "act.waitingSession": "En attente d'une session",
@@ -452,7 +461,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Débloqué : j'ai coupé {c} après {x} min, ça repart",
-   "app.autofix": "Débloquer l'agent tout seul (couper une commande bloquée, puis le relancer)"
+   "app.autofix": "Débloquer l'agent tout seul (couper une commande bloquée, puis le relancer)",
+   "pet.autoAllow": "Autorisé par ta règle : {c}",
+   "pet.autoDeny": "Bloqué par ta règle : {c}",
+   "pet.offer": "Toujours autoriser ça ?",
+   "pet.offerYes": "Toujours",
+   "pet.offerNo": "Me demander",
+   "app.rules": "Règles de permission (une par ligne, ex. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper autorise tout seul",
+   "app.rulesDeny": "Hopper refuse toujours",
+   "app.rulesNote": "Certaines commandes te sont toujours demandées, quelles que soient les règles : suppression hors du projet, sudo, push forcé, envoi de fichiers hors de ton ordi, accès à tes clés ou réglages."
   },
   "es": {
    "act.waitingSession": "Esperando una sesión",
@@ -668,7 +686,16 @@
    "scene.newyork": "Nueva York",
    "scene.tokyo": "Tokio",
    "pet.fixed": "Desatascado: paré {c} tras {x} min, sigue",
-   "app.autofix": "Desatascar al agente solo (parar un comando colgado y relanzarlo)"
+   "app.autofix": "Desatascar al agente solo (parar un comando colgado y relanzarlo)",
+   "pet.autoAllow": "Permitido por tu regla: {c}",
+   "pet.autoDeny": "Bloqueado por tu regla: {c}",
+   "pet.offer": "¿Permitir siempre esto?",
+   "pet.offerYes": "Siempre",
+   "pet.offerNo": "Preguntarme",
+   "app.rules": "Reglas de permiso (una por línea)",
+   "app.rulesAllow": "Hopper permite solo",
+   "app.rulesDeny": "Hopper siempre rechaza",
+   "app.rulesNote": "Algunos comandos siempre se preguntan."
   },
   "de": {
    "act.waitingSession": "Warte auf eine Sitzung",
@@ -884,7 +911,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokio",
    "pet.fixed": "Gelöst: {c} nach {x} Min. gestoppt, weiter geht's",
-   "app.autofix": "Agent selbst entsperren (hängenden Befehl stoppen, dann weitermachen lassen)"
+   "app.autofix": "Agent selbst entsperren (hängenden Befehl stoppen, dann weitermachen lassen)",
+   "pet.autoAllow": "Durch deine Regel erlaubt: {c}",
+   "pet.autoDeny": "Durch deine Regel blockiert: {c}",
+   "pet.offer": "Das immer erlauben?",
+   "pet.offerYes": "Immer",
+   "pet.offerNo": "Weiter fragen",
+   "app.rules": "Berechtigungsregeln (eine pro Zeile)",
+   "app.rulesAllow": "Hopper erlaubt selbst",
+   "app.rulesDeny": "Hopper lehnt immer ab",
+   "app.rulesNote": "Manche Befehle werden immer erfragt."
   },
   "it": {
    "act.waitingSession": "In attesa di una sessione",
@@ -1100,7 +1136,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Sbloccato: fermato {c} dopo {x} min, si riparte",
-   "app.autofix": "Sbloccare l'agente da solo (fermare un comando bloccato e farlo ripartire)"
+   "app.autofix": "Sbloccare l'agente da solo (fermare un comando bloccato e farlo ripartire)",
+   "pet.autoAllow": "Consentito dalla tua regola: {c}",
+   "pet.autoDeny": "Bloccato dalla tua regola: {c}",
+   "pet.offer": "Consentire sempre?",
+   "pet.offerYes": "Sempre",
+   "pet.offerNo": "Chiedimi",
+   "app.rules": "Regole di permesso (una per riga)",
+   "app.rulesAllow": "Hopper consente da solo",
+   "app.rulesDeny": "Hopper rifiuta sempre",
+   "app.rulesNote": "Alcuni comandi vengono sempre chiesti."
   },
   "pt": {
    "act.waitingSession": "Aguardando uma sessão",
@@ -1316,7 +1361,16 @@
    "scene.newyork": "Nova Iorque",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Destravado: parei {c} após {x} min, seguindo",
-   "app.autofix": "Destravar o agente sozinho (parar um comando travado e retomá-lo)"
+   "app.autofix": "Destravar o agente sozinho (parar um comando travado e retomá-lo)",
+   "pet.autoAllow": "Permitido pela sua regra: {c}",
+   "pet.autoDeny": "Bloqueado pela sua regra: {c}",
+   "pet.offer": "Sempre permitir isso?",
+   "pet.offerYes": "Sempre",
+   "pet.offerNo": "Me pergunte",
+   "app.rules": "Regras de permissão (uma por linha)",
+   "app.rulesAllow": "Hopper permite sozinho",
+   "app.rulesDeny": "Hopper sempre recusa",
+   "app.rulesNote": "Alguns comandos são sempre perguntados."
   },
   "nl": {
    "act.waitingSession": "Wacht op een sessie",
@@ -1532,7 +1586,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "pl": {
    "act.waitingSession": "Czeka na sesję",
@@ -1748,7 +1811,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "tr": {
    "act.waitingSession": "Oturum bekleniyor",
@@ -1964,7 +2036,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "ru": {
    "act.waitingSession": "Ожидание сессии",
@@ -2180,7 +2261,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "uk": {
    "act.waitingSession": "Очікування сесії",
@@ -2396,7 +2486,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "ja": {
    "act.waitingSession": "セッションを待っています",
@@ -2612,7 +2711,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "zh": {
    "act.waitingSession": "等待会话",
@@ -2828,7 +2936,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "ko": {
    "act.waitingSession": "세션을 기다리는 중",
@@ -3044,7 +3161,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "hi": {
    "act.waitingSession": "सेशन का इंतज़ार",
@@ -3260,7 +3386,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "ar": {
    "act.waitingSession": "بانتظار جلسة",
@@ -3476,7 +3611,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "id": {
    "act.waitingSession": "Menunggu sesi",
@@ -3692,7 +3836,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "vi": {
    "act.waitingSession": "Đang chờ phiên",
@@ -3908,7 +4061,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "th": {
    "act.waitingSession": "กำลังรอเซสชัน",
@@ -4124,7 +4286,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   },
   "sv": {
    "act.waitingSession": "Väntar på en session",
@@ -4340,7 +4511,16 @@
    "scene.newyork": "New York",
    "scene.tokyo": "Tokyo",
    "pet.fixed": "Unstuck: stopped {c} after {x} min, back to work",
-   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)"
+   "app.autofix": "Unstick the agent by itself (stop a hung command, then tell it to carry on)",
+   "pet.autoAllow": "Allowed by your rule: {c}",
+   "pet.autoDeny": "Blocked by your rule: {c}",
+   "pet.offer": "Always allow this?",
+   "pet.offerYes": "Always",
+   "pet.offerNo": "Keep asking",
+   "app.rules": "Permission rules (one per line, e.g. Bash(npm test*), Read, Edit(src/**))",
+   "app.rulesAllow": "Hopper allows by himself",
+   "app.rulesDeny": "Hopper always refuses",
+   "app.rulesNote": "Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, sending files off your computer, touching your keys or settings."
   }
  }
 }

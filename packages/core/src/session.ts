@@ -33,6 +33,10 @@ export interface StageState {
   /** A hung command Burrow stopped during this task (auto-fix), and whether it already told the agent to go on. */
   fixed?: { command: string; at: number; min: number };
   nudged?: boolean;
+  /** Hopper answered a permission by himself, following one of your rules. */
+  auto?: { behavior: "allow" | "deny"; what: string; rule: string; at: number };
+  /** A rule Hopper offers after you allowed the same thing several times. */
+  offer?: string;
   /** Tokens used by the session so far, read from the agent's transcript (Claude Code). */
   tokens?: number;
   lastResult: { ok: boolean; label: string; at: number } | null;

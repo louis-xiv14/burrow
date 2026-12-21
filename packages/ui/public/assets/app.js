@@ -107,6 +107,8 @@ function fillSettings() {
   $("h-animal").value = pt.animal || "kangaroo"; $("h-outfit").checked = pt.outfit !== false;
   $("h-focus").checked = !!pt.focus; $("h-hotkeys").checked = pt.hotkeys !== false;
   $("h-autofix").checked = config.autofix !== "off";
+  if (document.activeElement !== $("h-allow")) $("h-allow").value = (config.rules?.allow || []).join("\n");
+  if (document.activeElement !== $("h-deny")) $("h-deny").value = (config.rules?.deny || []).join("\n");
   $("h-notify").value = config.notify || "long"; $("h-scene").value = config.scene || "auto";
   $("c-locale").value = LANGS.includes(config.locale) ? config.locale : "auto";
   setLocale(config.locale);
@@ -145,6 +147,9 @@ $("h-animal").onchange = (e) => savePet({ animal: e.target.value });
 $("h-outfit").onchange = (e) => savePet({ outfit: e.target.checked });
 $("h-focus").onchange = (e) => savePet({ focus: e.target.checked });
 $("h-hotkeys").onchange = (e) => savePet({ hotkeys: e.target.checked });
+const lines = (el) => el.value.split("\n").map((s) => s.trim()).filter(Boolean);
+const saveRules = () => save({ rules: { allow: lines($("h-allow")), deny: lines($("h-deny")) } });
+$("h-allow").onchange = saveRules; $("h-deny").onchange = saveRules;
 $("h-autofix").onchange = (e) => save({ autofix: e.target.checked ? "on" : "off" });
 $("h-notify").onchange = (e) => save({ notify: e.target.value });
 $("h-scene").onchange = (e) => save({ scene: e.target.value });

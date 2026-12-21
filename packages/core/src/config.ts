@@ -1,3 +1,4 @@
+import { sanitizeRules, type Rules } from "./rules.js";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { homedir } from "node:os";
@@ -47,6 +48,8 @@ export interface BurrowConfig {
   };
   /** Desktop notification when a task ends: "long" = only for tasks over 45 s. */
   notify: "long" | "always" | "off";
+  /** Your permission rules: Hopper answers by himself what they cover, and asks you the rest. */
+  rules: Rules;
   /** Unstick agents with no one at the keyboard: stop a hung command, then tell the agent to carry on. */
   autofix: "on" | "off";
   /** City skyline under the winter night: "auto" changes every day. */
@@ -106,6 +109,7 @@ export function defaults(): BurrowConfig {
     pet: { mode: "auto", showIn: [], focus: false, animal: "kangaroo", outfit: true, hotkeys: true },
     notify: "long",
     autofix: "on",
+    rules: { allow: [], deny: [] },
     scene: "auto",
     snow: "auto",
   };
@@ -149,6 +153,7 @@ export function sanitize(input: unknown, base = defaults()): BurrowConfig {
   if (i.snow === "auto" || i.snow === "on" || i.snow === "off") out.snow = i.snow;
   if (i.notify === "long" || i.notify === "always" || i.notify === "off") out.notify = i.notify;
   if (i.autofix === "on" || i.autofix === "off") out.autofix = i.autofix;
+  if (i.rules !== undefined) out.rules = sanitizeRules(i.rules);
   if ((SCENES as readonly string[]).includes(i.scene)) out.scene = i.scene;
   if (i.pet && typeof i.pet === "object") {
     const pt = i.pet as Record<string, unknown>;

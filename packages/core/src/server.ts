@@ -13,6 +13,7 @@ import { loadLocales, resolveLang, tr } from "./i18n.js";
 import { adapt, SOURCES, SOURCE_LABEL, type Source } from "./adapters.js";
 import { stallOf, stallLimits } from "./stall.js";
 import { stopCommand } from "./autofix.js";
+import { decide, guard, ruleFor } from "./rules.js";
 import { allowedTranscript, readUsage, totalTokens } from "./usage.js";
 import { systemNotify, type Notifier } from "./notify.js";
 import { ITEMS, ProgressStore, recapText, type DayStats, type Progress, type ProgressEvent } from "./progress.js";
@@ -197,6 +198,7 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
   }, 5000);
   progressTimer.unref?.();
   const fixing = new Set<string>();
+  const allowCounts = new Map<string, number>(), declined = new Set<string>();
   const SHELL = /^(Bash|Shell|run_terminal_cmd|run_shell_command|exec_command|shell|bash)$/i;
 
   const broker = new PermissionBroker((pending) => broadcast({ type: "permissions", pending }));
@@ -256,12 +258,32 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
     }
 
     if (ev.hook === "PermissionRequest") {
+      // 1. your rules: Hopper answers by himself what they cover
+      const verdict = decide(cfg.rules, { tool: ev.tool, command: ev.command, file: ev.file, cwd: ev.cwd });
+      if (verdict.behavior !== "ask") {
+        const st = sess.state, what = ev.command ?? ev.file ?? ev.tool ?? "";
+        st.auto = { behavior: verdict.behavior, what: what.slice(0, 120), rule: verdict.rule, at: Date.now() };
+        st.log.unshift({ at: Date.now(), kind: "permission", text: `${verdict.behavior === "allow" ? "Allowed" : "Denied"} by your rule ${verdict.rule}: ${what.slice(0, 80)}`, key: verdict.behavior === "allow" ? "log.autoAllow" : "log.autoDeny", vars: { r: verdict.rule, c: what.slice(0, 80) } });
+        if (st.action === "waiting-permission") st.action = "thinking";
+        pushStage(st);
+        return permissionResponse({ behavior: verdict.behavior }, undefined, `Denied by the user's Burrow rule "${verdict.rule}". Do not retry this; find another way or ask the user.`);
+      }
+      // 2. otherwise you answer, as before
       const { answer, suggestions } = await broker.request(ev, {
         enabled: cfg.permissions.enabled,
         hasViewers: canClick(),
         timeoutMs: cfg.permissions.timeoutSec * 1000,
       });
       const body = permissionResponse(answer, suggestions);
+      // after the same thing was allowed by hand 3 times, Hopper offers a rule for it
+      if (answer?.behavior === "allow" && !answer.remember) {
+        const key = ruleFor(ev);
+        if (key && !(ev.command && guard(ev.command, ev.cwd ?? "/")) && !cfg.rules.allow.includes(key) && !declined.has(key)) {
+          const n = (allowCounts.get(key) ?? 0) + 1;
+          allowCounts.set(key, n);
+          if (n >= 3) sess.state.offer = key;
+        }
+      }
       if (answer) {
         const key = answer.behavior === "allow" ? "msg.allowed" : "msg.denied";
         sess.state.log.unshift({ at: Date.now(), kind: "permission", text: tr(resolveLang(cfg.locale), key), key });
@@ -318,6 +340,23 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       if (opts.home) saveConfig(cfg, opts.home);
       broadcast({ type: "config", config: publicConfig() });
       return send(res, 200, publicConfig());
+    }
+    if (req.method === "POST" && p === "/api/rules/offer") {
+      // the user's answer to Hopper's "always allow …?" card
+      const body = await readJson(req) as { sessionId?: unknown; accept?: unknown } | undefined;
+      const st = store.all().find((s) => s.sessionId === body?.sessionId);
+      const key = st?.offer;
+      if (!st || !key) return send(res, 404, { error: "no offer" });
+      st.offer = undefined;
+      allowCounts.delete(key);
+      if (body?.accept === true) {
+        cfg = sanitize({ ...cfg, rules: { ...cfg.rules, allow: [...cfg.rules.allow, key] } }, cfg);
+        store.setConfig(cfg);
+        if (opts.home) saveConfig(cfg, opts.home);
+        broadcast({ type: "config", config: publicConfig() });
+      } else declined.add(key);
+      pushStage(st);
+      return send(res, 200, { rules: cfg.rules });
     }
     if (req.method === "POST" && p === "/api/pet/click") {
       const pe = progress.click();

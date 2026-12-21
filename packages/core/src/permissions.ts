@@ -85,10 +85,10 @@ export class PermissionBroker {
 }
 
 /** The JSON body Claude Code expects back from a PermissionRequest hook. */
-export function permissionResponse(answer: Answer | null, suggestions?: unknown[]): Record<string, unknown> | null {
+export function permissionResponse(answer: Answer | null, suggestions?: unknown[], message?: string): Record<string, unknown> | null {
   if (!answer) return null;
   if (answer.behavior === "deny") {
-    return { hookSpecificOutput: { hookEventName: "PermissionRequest", decision: { behavior: "deny", message: "The user denied this from Burrow." } } };
+    return { hookSpecificOutput: { hookEventName: "PermissionRequest", decision: { behavior: "deny", message: message ?? "The user denied this from Burrow." } } };
   }
   const decision: Record<string, unknown> = { behavior: "allow" };
   if (answer.remember && suggestions && suggestions.length) decision.updatedPermissions = suggestions;

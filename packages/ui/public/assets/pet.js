@@ -178,6 +178,7 @@ function label(s) {
   if (permissions.some((p) => p.sessionId === s.sessionId)) return tr("act.waitingPermission");
   if (s.action === "done") return tr("pet.done", { p: s.project });
   if (s.fixed && Date.now() - s.fixed.at < 30000) return tr("pet.fixed", { c: shortCmd(s.fixed.command), x: s.fixed.min });
+  if (s.auto && Date.now() - s.auto.at < 6000) return tr(s.auto.behavior === "allow" ? "pet.autoAllow" : "pet.autoDeny", { c: shortCmd(s.auto.what) });
   if (s.stall) {
     // the quiet "hmm" says what is running and for how long, so you can glance and decide
     const text = tr(s.stall === "stuck" ? "pet.stuck" : "pet.slow", { x: Math.max(1, Math.floor((Date.now() - s.updatedAt) / 60000)) });
@@ -186,7 +187,7 @@ function label(s) {
   return actionLabel(s);
 }
 
-const bubbleColor = (s) => s.fixed && Date.now() - s.fixed.at < 30000 ? "#38bdf8" : s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
+const bubbleColor = (s) => s.auto && Date.now() - s.auto.at < 6000 ? (s.auto.behavior === "allow" ? "#4ade80" : "#f87171") : s.fixed && Date.now() - s.fixed.at < 30000 ? "#38bdf8" : s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
 
 // ---------- panels ----------
 function bubble(s, right, bottom, maxW) {
@@ -502,6 +503,7 @@ function draw(t) {
       text(fit(name, 24, w - 56), x + 44, y + 37, "#fff7ed", 24);
     }
     if (perm) permissionCard(perm, now);
+    else { const o = list.find((x) => x.offer); if (o) offerCard(o); }
     window.__badgeY = badgeY;
   }
 
@@ -543,6 +545,21 @@ cv.addEventListener("mousedown", (e) => {
     if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { if (h.on) h.on(); return; }
   }
 });
+
+// "Always allow npm test?": offered after you allowed the same thing by hand 3 times.
+function offerCard(s) {
+  const t1 = tr("pet.offer"), cmd = fit(s.offer.replace(/^Bash\((.*?)\*?\)$/, "$1 …"), 18, W - 40);
+  const w = Math.min(W - 16, Math.max(tw(t1, 22), tw(cmd, 18)) + 32, 420), h = 96, x = W - 8 - w, y = 8;
+  box(x, y, w, h, "#10213a");
+  text(t1, x + 14, y + 20, "#bae6fd", 22);
+  text(cmd, x + 14, y + 44, "#e2e8f0", 18);
+  const bw = (w - 38) / 2;
+  box(x + 14, y + 60, bw, 26, "#166534"); text(tr("pet.offerYes"), x + 14 + bw / 2, y + 74, "#fff", 18, "center");
+  box(x + 24 + bw, y + 60, bw, 26, "#3f1d2b"); text(tr("pet.offerNo"), x + 24 + bw + bw / 2, y + 74, "#fecaca", 18, "center");
+  const reply = (accept) => { s.offer = undefined; api(token, "/api/rules/offer", { method: "POST", body: JSON.stringify({ sessionId: s.sessionId, accept }) }).catch(() => {}); if (accept) sfx.ok(); };
+  hit(x + 14, y + 60, bw, 26, () => reply(true));
+  hit(x + 24 + bw, y + 60, bw, 26, () => reply(false));
+}
 
 let link = null;
 function answer(p, ans) {
