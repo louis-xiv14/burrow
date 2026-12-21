@@ -13,7 +13,7 @@ import { statSync } from "node:fs";
 
 export interface Tip { key: string; text: string; at: number; tone: "info" | "warn" }
 export interface Offer { kind: "rule" | "team" | "skill"; label: string; value: string }
-interface Trace { steps: Step[]; evidence: Evidence[]; tampered: Tamper[]; offTopic?: boolean; cleanStreak: number; stallOpen?: { at: number; tool: string; limit: number; leeway: number; worst: "slow" | "stuck" }; tipped: Set<string> }
+interface Trace { steps: Step[]; evidence: Evidence[]; tampered: Tamper[]; offTopic?: boolean; changedFiles?: number; cleanStreak: number; stallOpen?: { at: number; tool: string; limit: number; leeway: number; worst: "slow" | "stuck" }; tipped: Set<string> }
 export interface Counters { tampered: number; autoAllowed: number; autoDenied: number; autofixed: number; stalls: number; falseAlarms: number; loops: number; unverified: number; proved: number }
 const zero = (): Counters => ({ tampered: 0, autoAllowed: 0, autoDenied: 0, autofixed: 0, stalls: 0, falseAlarms: 0, loops: 0, unverified: 0, proved: 0 });
 const day = (t = Date.now()) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -51,7 +51,7 @@ export class Coach {
   onEvent(ev: BurrowEvent, st: StageState & { tip?: Tip; leeway?: number; loop?: string; verdict?: Verdict }, extra: { installedSkills: () => Set<string> }) {
     const t = this.trace(ev.sessionId);
     if (ev.hook === "UserPromptSubmit") {
-      t.steps = []; t.evidence = []; t.tampered = []; t.offTopic = false; t.tipped.clear(); st.verdict = undefined; st.loop = undefined; st.tip = undefined;
+      t.steps = []; t.evidence = []; t.tampered = []; t.offTopic = false; t.changedFiles = 0; t.tipped.clear(); st.verdict = undefined; st.loop = undefined; st.tip = undefined;
       if (ev.prompt) {
         this.prompts = [...this.prompts, ev.prompt].slice(-60);
         const skill = skillFor(this.prompts, extra.installedSkills());
@@ -89,6 +89,15 @@ export class Coach {
     if (t.steps.length > 400) t.steps = t.steps.slice(-300);
   }
 
+  /** Tampering and changes found by comparing the project with the task's restore point (shell edits included). */
+  addFromDiff(sessionId: string, found: Tamper[], changedFiles: number) {
+    const t = this.trace(sessionId);
+    const key = (x: Tamper) => x.kind + x.file.split(/[\/\\]/).pop();
+    const seen = new Set(t.tampered.map(key));
+    for (const f of found) if (!seen.has(key(f))) { t.tampered.push(f); this.bump("tampered"); }
+    t.changedFiles = changedFiles;
+  }
+
   markAuto(sessionId: string) { const s = this.trace(sessionId).steps; const last = s[s.length - 1]; if (last) last.auto = true; }
 
   /** The context window filling up, or a task getting expensive. */
@@ -101,7 +110,7 @@ export class Coach {
   /** The task ended: was "done" proven? Writes a receipt you can paste in a pull request. */
   onStop(ev: BurrowEvent, st: StageState & { verdict?: Verdict; receipt?: string; tip?: Tip; loop?: string; checkpoint?: { sha: string } }) {
     const t = this.trace(ev.sessionId);
-    const v = verify(t.steps, ev.lastMessage, t.evidence, t.tampered, { loop: !!st.loop, offTopic: t.offTopic });
+    const v = verify(t.steps, ev.lastMessage, t.evidence, t.tampered, { loop: !!st.loop, offTopic: t.offTopic, changedFiles: t.changedFiles });
     st.verdict = v;
     if (v.status === "unverified") this.bump("unverified");
     if (v.status === "proved") this.bump("proved");

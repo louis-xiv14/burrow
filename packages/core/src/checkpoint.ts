@@ -71,3 +71,10 @@ export async function restore(root: string, sha: string): Promise<{ safety: Chec
     try { unlinkSync(index); } catch { /* not created */ }
   }
 }
+
+/** What changed in the project since a restore point (working tree vs the checkpoint), as a unified diff.
+ *  Catches edits made by shell commands (sed -i, redirects, scripts) that never went through an edit tool. */
+export async function diffSince(root: string, sha: string): Promise<string> {
+  if (!/^[0-9a-f]{40,64}$/.test(sha)) return "";
+  try { return await git(["diff", "--no-color", "-M", sha, "--", "."], root, {}, 20000); } catch { return ""; }
+}

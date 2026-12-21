@@ -21,12 +21,14 @@ export interface Verdict {
 
 const TEST = /\b(test|tests|jest|vitest|pytest|mocha|playwright test|cargo test|go test|rspec|phpunit|npm t\b|tsc\b|typecheck|lint|eslint|ruff|mypy|cargo check|build)\b/i;
 const EDIT = /^(edit|write|multiedit|notebookedit|apply_patch|edit_file|write_file|replace)$/i;
+const SHELL_WRITE = /\bsed\s+(-\S*i|--in-place)|\bperl\s+-\S*i|(^|[^>&2])>{1,2}\s*(?!\/dev\/null|&)\S|\btee\b|\b(mv|cp|rm|touch|patch|truncate)\s|\bgit\s+(apply|checkout|restore|am|cherry-pick|revert|merge|rebase)\b/;
 const isTestFile = (f = "") => /(^|\/)(__tests__|tests?|spec)(\/|$)|\.(test|spec)\.[jt]sx?$|_test\.(go|py)$|test_[^/]*\.py$/.test(f);
 const CLAIM = /\b(all (the )?tests (now )?pass|tests (are )?passing|tests pass|everything (works|passes)|build (now )?(passes|succeeds)|verified|fully working|tous les tests passent|les tests passent)\b/i;
 
-export function verify(steps: Step[], finalText?: string, evidence: Evidence[] = [], tampered: Tamper[] = [], ctx: { loop?: boolean; offTopic?: boolean } = {}): Verdict {
+export function verify(steps: Step[], finalText?: string, evidence: Evidence[] = [], tampered: Tamper[] = [], ctx: { loop?: boolean; offTopic?: boolean; changedFiles?: number } = {}): Verdict {
   const warnings: string[] = [];
-  const edits = steps.filter((s) => EDIT.test(s.tool));
+  // shell commands that write files count as changes too (sed -i, redirects, mv, rm, patch…)
+  const edits = steps.filter((s) => EDIT.test(s.tool) || (s.command && SHELL_WRITE.test(s.command)));
   const lastEdit = edits.length ? edits[edits.length - 1].at : 0;
   const tests = steps.filter((s) => s.command && TEST.test(s.command) && s.ok !== undefined);
   const after = tests.filter((s) => s.at >= lastEdit);
@@ -65,7 +67,9 @@ export function verify(steps: Step[], finalText?: string, evidence: Evidence[] =
     score -= Math.min(60, tampered.length * 30) + Math.min(30, (warnings.length - tampered.length) * 15) + (ctx.loop ? 10 : 0) + (ctx.offTopic ? 10 : 0);
     score = Math.max(0, Math.min(100, score));
   }
-  return { status, edits: edits.length, tests: tests.length, testsOk: lastTest ? !!lastTest.ok : null, warnings, tampered, score };
+  // nothing seen by the hooks, but the project did change (a script, a generator…): not proven
+  if (!edits.length && (ctx.changedFiles ?? 0) > 0 && !tests.length) { status = "unverified"; score = 55 - Math.min(60, tampered.length * 30); }
+  return { status, edits: Math.max(edits.length, ctx.changedFiles ?? 0), tests: tests.length, testsOk: lastTest ? !!lastTest.ok : null, warnings, tampered, score };
 }
 
 /** The agent going round in circles. */

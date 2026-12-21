@@ -16,7 +16,8 @@ import { stopCommand } from "./autofix.js";
 import { decide, effective, guard, ruleFor } from "./rules.js";
 import { Coach, installedSkills, teamRules } from "./coach.js";
 import { lastContext } from "./usage.js";
-import { restore, snapshot } from "./checkpoint.js";
+import { diffSince, restore, snapshot } from "./checkpoint.js";
+import { analyzeDiff } from "./tamper.js";
 import { allowedTranscript, readUsage, totalTokens } from "./usage.js";
 import { systemNotify, type Notifier } from "./notify.js";
 import { ITEMS, ProgressStore, recapText, type DayStats, type Progress, type ProgressEvent } from "./progress.js";
@@ -281,6 +282,12 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       const taskTokens = (st.tokens ?? 0) - (lastTotal.get(st.sessionId) ?? 0);
       lastTotal.set(st.sessionId, st.tokens ?? 0);
       if (tpath) coach.usage(st, lastContext(tpath), taskTokens, cfg.costAlert);
+      // compare with the restore point: catches test changes made through the shell (sed -i, scripts)
+      if (st.checkpoint) {
+        const diff = await diffSince(st.checkpoint.root, st.checkpoint.sha);
+        const files = (diff.match(/^diff --git /gm) ?? []).length;
+        coach.addFromDiff(st.sessionId, analyzeDiff(diff), files);
+      }
       const verdict = coach.onStop(ev, st);
       pushStage(st);
       // Proof gate (opt-in): "done" with nothing behind it, or with tests weakened, goes back once.

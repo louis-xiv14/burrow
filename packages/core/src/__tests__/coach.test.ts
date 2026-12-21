@@ -72,3 +72,11 @@ test("welcome back summary and stall journal", () => {
   assert.deepEqual(c.stallReport()[0], { tool: "Bash", stalls: 1, falseAlarmRate: 1 });
   assert.equal(c.week().autoAllowed, 2);
 });
+
+test("shell edits count as changes; a test chained after them proves them", () => {
+  const v = verify([{ at: 1, tool: "Bash", command: "sed -i 's/a/b/' src/x.ts && npm test", ok: true }]);
+  assert.equal(v.status, "proved");
+  const w = verify([{ at: 1, tool: "Bash", command: "npm test", ok: true }, { at: 2, tool: "Bash", command: "echo 1 > src/x.ts", ok: true }]);
+  assert.equal(w.status, "unverified");
+  assert.equal(verify([], undefined, [], [], { changedFiles: 2 }).status, "unverified", "changes seen only in the diff");
+});
