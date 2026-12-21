@@ -11,7 +11,11 @@ export type Stall = "slow" | "stuck" | undefined;
 const LONG_COMMAND = /\b(test|tests|jest|vitest|mocha|pytest|tox|rspec|phpunit|cargo|go (test|build)|build|compile|make|cmake|gradle|gradlew|mvn|xcodebuild|swift build|install|npm (ci|i)\b|pnpm|yarn|pip|poetry|uv (sync|pip)|bundle|docker|podman|webpack|vite|tsc|next build|deploy|migrate|terraform|ansible|rsync|scp|wget|curl|sleep|watch|serve|dev)\b/i;
 
 /** [puzzled after, worried after], in seconds, for what the session is doing now. */
-export function stallLimits(s: Pick<StageState, "current" | "action">): [number, number] {
+export function stallLimits(s: Pick<StageState, "current" | "action"> & { leeway?: number }): [number, number] {
+  const [a, b] = baseLimits(s), k = s.leeway ?? 1;
+  return [Math.round(a * k), Math.round(b * k)];
+}
+function baseLimits(s: Pick<StageState, "current" | "action">): [number, number] {
   const tool = s.current.tool ?? "";
   if (!tool) return [180, 480];                                         // the model is thinking between steps
   if (/^(Read|Grep|Glob|LS|NotebookRead|read_file|list_dir|grep_search|file_search|search)$/i.test(tool)) return [60, 180];

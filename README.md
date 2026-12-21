@@ -46,6 +46,18 @@ https://github.com/user-attachments/assets/e2cf6e42-27b6-47be-9814-1ce42632ab58
 
 ## New in this version
 
+**Hopper the coach** (all local, zero tokens):
+
+- **Proof, not promises**: when a task ends, Hopper checks what really happened. "Verified" if tests ran after the last change and passed, "not verified" if they didn't, "tests failing" if they failed. He also flags an agent that *says* the tests pass without running them, or that edited test files after a failure.
+- **Receipt** for every task (files changed, commands run, what was auto-approved, warnings, a badge), saved in `~/.burrow/receipts`, ready to paste in a pull request.
+- **Your permission rules**: Hopper answers what your rules cover (`Bash(npm test*)`, `Read`, `Edit(src/**)`), asks you the rest, and offers "always allow?" after you approved the same thing 3 times. Profiles (careful / normal / trust), rules per project, and **team rules** in `.burrow/rules.json` in a repo (their deny rules always apply; their allow rules only once you accept them). Some commands are always asked, whatever the rules: deleting outside the project, sudo, force-push, piping a download into a shell, sending files off your computer, touching keys, `.env` or agent settings.
+- **Going in circles**: the same error three times, the same file edited over and over, or a lockfile, migration or CI file changed that your request never mentioned: Hopper tells you.
+- **Smarter stall detection**: less patience right after a failure, a bit more after clean steps (capped), and every quiet stretch is logged in `~/.burrow/stalls.jsonl` with the window in place and how it ended, to measure false alarms per tool.
+- **While you were away**: come back after 10 minutes and Hopper sums up what happened (tasks done, approvals, commands unstuck, unverified tasks).
+- **Emergency pause**: Ctrl+Option+P (Ctrl+Alt+P) pauses every Claude Code agent at once; again to resume.
+- **Several questions at once** are queued (1/3…), **tips** at the right time (a full context window, a costly task, a skill that would help, a request you keep repeating), and **this week** in the recap.
+- **Evidence API** for other tools (CI, verifiers): `POST /api/evidence` with `{"cwd": "/path/to/project", "source": "CI", "text": "build green", "ok": true}` and the `X-Burrow-Token` header from `~/.burrow/config.json`. The proof shows on Hopper and in the receipt.
+
 - **Auto-unstick**: when a command run by your agent has been silent far past normal (about 7 min for an ordinary command, 26 min for tests or a build), Burrow stops it and the agent gets an error back and carries on by itself. In Claude Code, if the agent then stops, Burrow tells it once to keep going another way. Only processes started by a coding agent are touched, never a command you run yourself. Turn it off in Settings or with `"autofix": "off"`.
 - **Stall detector**: Hopper looks around with a "?" then worries with a "!" when the agent goes quiet for too long, with a threshold that depends on what is running (a file read, an edit, a test suite…). The bubble shows the command and how long it has been quiet.
 - **Done notification** on your desktop for long tasks, so you can look away.

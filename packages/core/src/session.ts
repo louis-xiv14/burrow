@@ -35,8 +35,17 @@ export interface StageState {
   nudged?: boolean;
   /** Hopper answered a permission by himself, following one of your rules. */
   auto?: { behavior: "allow" | "deny"; what: string; rule: string; at: number };
-  /** A rule Hopper offers after you allowed the same thing several times. */
-  offer?: string;
+  /** Something Hopper offers: a rule after you allowed the same thing several times, or a repo's team rules. */
+  offer?: { kind: "rule" | "team" | "skill"; label: string; value: string };
+  /** A one-off piece of advice (a loop, an off-topic change, a full context…). */
+  tip?: { key: string; text: string; at: number; tone: "info" | "warn" };
+  /** Stall patience multiplier: lower right after a failure, higher after clean steps. */
+  leeway?: number;
+  loop?: string;
+  /** Was "done" proven? Set when the task ends. */
+  verdict?: { status: "proved" | "unverified" | "failed" | "none"; edits: number; tests: number; testsOk: boolean | null; warnings: string[] };
+  /** Where the task's receipt was written. */
+  receipt?: string;
   /** Tokens used by the session so far, read from the agent's transcript (Claude Code). */
   tokens?: number;
   lastResult: { ok: boolean; label: string; at: number } | null;

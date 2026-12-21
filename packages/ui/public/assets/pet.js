@@ -176,7 +176,12 @@ const shortCmd = (c) => { const t = String(c).replace(/\s+/g, " ").trim(); retur
 
 function label(s) {
   if (permissions.some((p) => p.sessionId === s.sessionId)) return tr("act.waitingPermission");
-  if (s.action === "done") return tr("pet.done", { p: s.project });
+  if (s.tip && Date.now() - s.tip.at < 12000 && s.action !== "done") return s.tip.text;
+  if (s.action === "done") {
+    const v = s.verdict?.status;
+    const base = tr("pet.done", { p: s.project });
+    return v && v !== "none" ? (v === "proved" ? base : base.replace(/\s*✓/, "")) + " · " + tr("pet.v." + v) : base;
+  }
   if (s.fixed && Date.now() - s.fixed.at < 30000) return tr("pet.fixed", { c: shortCmd(s.fixed.command), x: s.fixed.min });
   if (s.auto && Date.now() - s.auto.at < 6000) return tr(s.auto.behavior === "allow" ? "pet.autoAllow" : "pet.autoDeny", { c: shortCmd(s.auto.what) });
   if (s.stall) {
@@ -187,7 +192,7 @@ function label(s) {
   return actionLabel(s);
 }
 
-const bubbleColor = (s) => s.auto && Date.now() - s.auto.at < 6000 ? (s.auto.behavior === "allow" ? "#4ade80" : "#f87171") : s.fixed && Date.now() - s.fixed.at < 30000 ? "#38bdf8" : s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
+const bubbleColor = (s) => s.tip && Date.now() - s.tip.at < 12000 && s.action !== "done" ? (s.tip.tone === "warn" ? "#fbbf24" : "#a78bfa") : s.action === "done" && s.verdict?.status === "unverified" ? "#fbbf24" : s.action === "done" && s.verdict?.status === "failed" ? "#ef4444" : s.auto && Date.now() - s.auto.at < 6000 ? (s.auto.behavior === "allow" ? "#4ade80" : "#f87171") : s.fixed && Date.now() - s.fixed.at < 30000 ? "#38bdf8" : s.stall === "stuck" ? "#f97316" : s.stall === "slow" ? "#94a3b8" : s.action === "waiting-permission" ? "#f59e0b" : s.action === "failed" || s.action === "stuck" ? "#ef4444" : s.action === "done" ? "#22c55e" : THEME_COLOR[s.theme] || "#fde68a";
 
 // ---------- panels ----------
 function bubble(s, right, bottom, maxW) {
@@ -223,6 +228,7 @@ function permissionCard(p, now) {
   text(fit(tr("pet.wants", { tool: p.tool }), 22, w - 24), x + 12, y + 22, "#fde68a", 22);
   text(fit(p.command || p.file || p.summary || "", 18, w - 120), x + 12, y + 44, "#e2e8f0", 18);
   if (cfg?.pet?.hotkeys !== false) text("⌃⌥Y / ⌃⌥N", x + w - 12, y + 22, "#a8a29e", 15, "right");
+  if (permissions.length > 1) text(`1/${permissions.length}`, x + w - 12, y + 44, "#fbbf24", 16, "right");
   const left = Math.max(0, p.expiresAt - now), total = Math.max(1, p.expiresAt - p.createdAt);
   R(x + 12, y + 58, (w - 24) * (left / total), 3, "#f59e0b");
   const btns = [[tr("pet.allow"), "#16a34a", { behavior: "allow" }]];
@@ -334,7 +340,7 @@ async function petClick(sessionId, x, y) {
 function recapPanel(now) {
   const d = today, p = progress;
   const items = (d?.items || []).slice(-4).reverse();
-  const w = 300, h = 172 + items.length * 18, x = 8, y = 40;
+  const w = 300, h = 172 + items.length * 18 + (week ? 18 : 0), x = 8, y = 40;
   hit(x, y, w, h, null);
   box(x, y, w, h, "#1e1b4b");
   R(x + 2, y + 2, w - 4, 4, "#a78bfa");
@@ -362,6 +368,7 @@ function recapPanel(now) {
   });
   const fy = y + h - 34;
   const tok = d?.tokens ? ` · ${shortN(d.tokens)} ${tr("recap.tokens")}` : "";
+  if (week) text(fit(tr("recap.week", { t: week.proved + week.unverified, a: week.autoAllowed, f: week.autofixed, l: week.loops }), 14, w - 24), x + 12, fy - 18, "#c4b5fd", 14);
   if (p) text(fit(tr("recap.level", { n: p.level }) + " · " + tr("recap.xp", { xp: d?.xp ?? 0, n: p.streak }) + tok, 15, w - 24), x + 12, fy, "#cbd5e1", 15);
   // share: a card saved as a picture, ready for X or Discord
   const sl = shareState === "saved" ? tr("recap.saved") : tr("recap.share"), sw = tw(sl, 17) + 20;
@@ -502,6 +509,7 @@ function draw(t) {
       text(t1, x + 44, y + 16, "#fde68a", 18);
       text(fit(name, 24, w - 56), x + 44, y + 37, "#fff7ed", 24);
     }
+    overlays(now, main, groundY, S);
     if (perm) permissionCard(perm, now);
     else { const o = list.find((x) => x.offer); if (o) offerCard(o); }
     window.__badgeY = badgeY;
@@ -515,7 +523,7 @@ function draw(t) {
     box(x, y, w, 28, "#1e1b4b");
     R(x + 9, y + 16, 3, 6, "#a78bfa"); R(x + 14, y + 11, 3, 11, "#f472b6"); R(x + 19, y + 7, 3, 15, "#5eead4");
     text(label1, x + 28, y + 15, "#ede9fe", 18);
-    hit(x, y, w - 18, 28, () => { showRecap = !showRecap; });
+    hit(x, y, w - 18, 28, () => { showRecap = !showRecap; if (showRecap) loadWeek(); });
     R(x + w - 16, y + 9, 10, 10, "#312e81"); text("×", x + w - 11, y + 14, "#c7d2fe", 16, "center");
     hit(x + w - 18, y, 18, 28, () => { recapDismissed = today.date; });
   }
@@ -548,7 +556,7 @@ cv.addEventListener("mousedown", (e) => {
 
 // "Always allow npm test?": offered after you allowed the same thing by hand 3 times.
 function offerCard(s) {
-  const t1 = tr("pet.offer"), cmd = fit(s.offer.replace(/^Bash\((.*?)\*?\)$/, "$1 …"), 18, W - 40);
+  const t1 = tr(s.offer.kind === "team" ? "pet.offerTeam" : "pet.offer"), cmd = fit(s.offer.label, 18, W - 40);
   const w = Math.min(W - 16, Math.max(tw(t1, 22), tw(cmd, 18)) + 32, 420), h = 96, x = W - 8 - w, y = 8;
   box(x, y, w, h, "#10213a");
   text(t1, x + 14, y + 20, "#bae6fd", 22);
@@ -561,6 +569,33 @@ function offerCard(s) {
   hit(x + 24 + bw, y + 60, bw, 26, () => reply(false));
 }
 
+let paused = false, welcome = null, week = null;
+const loadWeek = () => api(token, "/api/week").then((r) => r.json()).then((j) => { week = j.week; paused = !!j.paused; }).catch(() => {});
+function setPause(v) { api(token, "/api/pause", { method: "POST", body: JSON.stringify(v === undefined ? {} : { paused: v }) }).then((r) => r.json()).then((j) => { paused = j.paused; }).catch(() => {}); }
+function overlays(now, main, groundY, S) {
+  if (paused) {
+    const t1 = tr("pet.paused"), w = Math.min(W - 16, tw(t1, 20) + 28), x = 8, y = welcome && now - welcome.at < 20000 ? 84 : 8;
+    box(x, y, w, 30, "#450a0a"); text(t1, x + 12, y + 16, "#fecaca", 20);
+    hit(x, y, w, 30, () => setPause(false));
+  }
+  if (welcome && now - welcome.at < 20000) {
+    const w = W - 16, lines = wrap(welcome.text, 17, w - 24).slice(0, 3), h = 18 + lines.length * 20, x = 8, y = 8;
+    box(x, y, w, h, "#0f2a2a"); R(x + 2, y + 2, w - 4, 3, "#5eead4");
+    lines.forEach((l, i) => text(l, x + 12, y + 18 + i * 20, "#ccfbf1", 17));
+    hit(x, y, w, h, () => { welcome = null; });
+  }
+  if (main?.action === "done" && main.receipt) {
+    const t1 = tr("pet.receipt"), w = tw(t1, 16) + 16, x = W - 24 * S - 8 - w - 6, y = groundY - 26;
+    box(x, y, w, 22, "#1f2937"); text(t1, x + 8, y + 12, "#e5e7eb", 16);
+    hit(x, y, w, 22, () => api(token, "/api/receipt/open", { method: "POST", body: JSON.stringify({ sessionId: main.sessionId }) }).catch(() => {}));
+  }
+}
+function wrap(t, size, max) {
+  const out = []; let line = "";
+  for (const w of String(t).split(" ")) { const n = line ? line + " " + w : w; if (tw(n, size) > max && line) { out.push(line); line = w; } else line = n; }
+  if (line) out.push(line); return out;
+}
+
 let link = null;
 function answer(p, ans) {
   link?.send({ type: "permission.answer", id: p.id, behavior: ans.behavior, remember: ans.remember === true });
@@ -570,6 +605,7 @@ function answer(p, ans) {
 // Ctrl+Alt+Y / Ctrl+Alt+N (sent by the native window) answer the oldest waiting permission request.
 window.burrowHotkey = (kind) => {
   if (cfg?.pet?.hotkeys === false) return false;
+  if (kind === "pause") { setPause(); return true; }
   const p = permissions[0];
   if (!p) return false;
   answer(p, { behavior: kind === "allow" ? "allow" : "deny" });
@@ -617,6 +653,8 @@ if (token) {
         sfx.ok(); setTimeout(() => sfx.done(), 350);
       }
     } else if (m.type === "config") applyConfig(m.config);
+    else if (m.type === "welcome") { welcome = { text: m.text, at: Date.now() }; sfx.ok?.(); }
+    else if (m.type === "pause") paused = !!m.paused;
   }, () => {});
 }
 

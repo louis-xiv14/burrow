@@ -57,3 +57,21 @@ export function readUsage(path: string): Usage {
 export function shortCount(n: number): string {
   return n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n);
 }
+
+/** How full the context is: the input size of the last model call (input + cache), from the transcript's tail. */
+export function lastContext(path: string): number {
+  try {
+    const size = statSync(path).size, len = Math.min(size, 512 * 1024);
+    const buf = Buffer.alloc(len), fd = openSync(path, "r");
+    try { readSync(fd, buf, 0, len, size - len); } finally { closeSync(fd); }
+    const lines = buf.toString("utf8").split("\n");
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (!lines[i].includes("\"usage\"")) continue;
+      try {
+        const u = JSON.parse(lines[i])?.message?.usage;
+        if (u) return (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+      } catch { /* partial line */ }
+    }
+  } catch { /* unreadable */ }
+  return 0;
+}

@@ -7,7 +7,31 @@
 import { isAbsolute, relative, resolve } from "node:path";
 import { homedir } from "node:os";
 
-export interface Rules { allow: string[]; deny: string[] }
+export interface RuleSet { allow: string[]; deny: string[] }
+export interface Rules extends RuleSet {
+  /** careful: ask everything (deny rules still apply) · normal: your rules · trust: also read-only tools, edits inside the project and common dev commands. */
+  profile?: "careful" | "normal" | "trust";
+  /** Rules for one project, by folder path. */
+  projects?: Record<string, RuleSet>;
+  /** Team rule files (.burrow/rules.json in a repo) you accepted, by content hash. */
+  trustedTeams?: string[];
+}
+
+/** What "trust" adds: reading, editing inside the project, and everyday dev commands. Guards still apply. */
+export const TRUST: string[] = ["Read", "Grep", "Glob", "LS", "WebSearch", "Edit(**)", "MultiEdit(**)", "Write(**)",
+  "Bash(ls*)", "Bash(pwd*)", "Bash(cat *)", "Bash(head *)", "Bash(tail *)", "Bash(wc *)", "Bash(grep *)", "Bash(rg *)", "Bash(find *)",
+  "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git add*)", "Bash(git commit*)", "Bash(git checkout -b*)",
+  "Bash(npm test*)", "Bash(npm run *)", "Bash(pnpm test*)", "Bash(pnpm run *)", "Bash(yarn test*)", "Bash(npx tsc*)", "Bash(npx vitest*)", "Bash(npx jest*)",
+  "Bash(pytest*)", "Bash(python -m pytest*)", "Bash(cargo test*)", "Bash(cargo build*)", "Bash(cargo check*)", "Bash(go test*)", "Bash(go build*)", "Bash(make*)"];
+
+/** The rules that apply in this folder: yours, the project's, a trusted team file, and the profile. */
+export function effective(rules: Rules, cwd: string | undefined, team?: { rules: RuleSet; hash: string } | null): RuleSet {
+  const allow = [...rules.allow], deny = [...rules.deny];
+  for (const [dir, r] of Object.entries(rules.projects ?? {})) if (cwd && (cwd === dir || cwd.startsWith(dir.replace(/\/$/, "") + "/"))) { allow.push(...r.allow); deny.push(...r.deny); }
+  if (team) { deny.push(...team.rules.deny); if (rules.trustedTeams?.includes(team.hash)) allow.push(...team.rules.allow); }
+  if (rules.profile === "trust") allow.push(...TRUST);
+  return { allow: rules.profile === "careful" ? [] : allow, deny };
+}
 export type Verdict = { behavior: "allow" | "deny"; rule: string } | { behavior: "ask"; guard?: string };
 
 const parse = (r: string) => {
@@ -57,7 +81,7 @@ function matches(rule: string, tool: string, command: string | undefined, file: 
   return false;
 }
 
-export function decide(rules: Rules, ev: { tool?: string; command?: string; file?: string; cwd?: string }): Verdict {
+export function decide(rules: RuleSet, ev: { tool?: string; command?: string; file?: string; cwd?: string }): Verdict {
   const tool = ev.tool ?? "", cwd = ev.cwd ?? process.cwd();
   // deny: any part of the command, or the file, matching a deny rule
   for (const r of rules.deny) {
@@ -100,5 +124,12 @@ export function ruleFor(ev: { tool?: string; command?: string; file?: string }):
 export function sanitizeRules(v: unknown): Rules {
   const list = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string" && !!parse(s) && s.length <= 200).slice(0, 200) : []);
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  return { allow: list(o.allow), deny: list(o.deny) };
+  const out: Rules = { allow: list(o.allow), deny: list(o.deny) };
+  if (o.profile === "careful" || o.profile === "normal" || o.profile === "trust") out.profile = o.profile;
+  if (o.projects && typeof o.projects === "object") {
+    out.projects = {};
+    for (const [k, r] of Object.entries(o.projects as Record<string, unknown>).slice(0, 50)) if (typeof k === "string" && k.startsWith("/") || /^[A-Za-z]:\\/.test(k)) { const rr = (r ?? {}) as Record<string, unknown>; out.projects[k] = { allow: list(rr.allow), deny: list(rr.deny) }; }
+  }
+  if (Array.isArray(o.trustedTeams)) out.trustedTeams = o.trustedTeams.filter((h): h is string => typeof h === "string" && /^[0-9a-f]{16}$/.test(h)).slice(0, 100);
+  return out;
 }

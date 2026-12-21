@@ -13,7 +13,9 @@ import { loadLocales, resolveLang, tr } from "./i18n.js";
 import { adapt, SOURCES, SOURCE_LABEL, type Source } from "./adapters.js";
 import { stallOf, stallLimits } from "./stall.js";
 import { stopCommand } from "./autofix.js";
-import { decide, guard, ruleFor } from "./rules.js";
+import { decide, effective, guard, ruleFor } from "./rules.js";
+import { Coach, installedSkills, teamRules } from "./coach.js";
+import { lastContext } from "./usage.js";
 import { allowedTranscript, readUsage, totalTokens } from "./usage.js";
 import { systemNotify, type Notifier } from "./notify.js";
 import { ITEMS, ProgressStore, recapText, type DayStats, type Progress, type ProgressEvent } from "./progress.js";
@@ -31,6 +33,8 @@ export type ServerMessage =
   | { type: "stage"; session: StageState }
   | { type: "permissions"; pending: PendingPermission[] }
   | { type: "config"; config: PublicConfig }
+  | { type: "welcome"; text: string }
+  | { type: "pause"; paused: boolean }
   | { type: "open-mission-control"; sessionId: string };
 
 /** Messages the app and Mission Control may send. */
@@ -179,7 +183,7 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
     const now = Date.now();
     for (const st of store.all()) {
       const stall = stallOf(st, now);
-      if (stall !== st.stall) { st.stall = stall; broadcast({ type: "stage", session: st }); }
+      if (stall !== st.stall) { st.stall = stall; coach.stallChange(st, stall, stallLimits(st)[0]); broadcast({ type: "stage", session: st }); }
       // Auto-fix: a shell command silent a minute past "stuck" is stopped; the agent gets an error and goes on.
       const cmd = st.current.command;
       if (cfg.autofix === "on" && stall === "stuck" && cmd && SHELL.test(st.current.tool ?? "") && !fixing.has(st.sessionId)
@@ -188,6 +192,7 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
         const quietMin = Math.max(1, Math.round((now - st.updatedAt) / 60000));
         stopCommand(cmd).then((n) => {
           if (n > 0) {
+            coach.bump("autofixed"); coach.stallEnd(st.sessionId, "autofix");
             st.fixed = { command: cmd, at: Date.now(), min: quietMin };
             st.log.unshift({ at: Date.now(), kind: "info", text: `Burrow stopped a hung command: ${cmd.slice(0, 80)}`, key: "log.fixed", vars: { c: cmd.slice(0, 80), x: quietMin } });
             broadcast({ type: "stage", session: st });
@@ -199,6 +204,11 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
   progressTimer.unref?.();
   const fixing = new Set<string>();
   const allowCounts = new Map<string, number>(), declined = new Set<string>();
+  const coach = new Coach(opts.home ?? null);
+  const skillsCache = { at: 0, set: new Set<string>() };
+  const skills = () => { if (Date.now() - skillsCache.at > 60_000) { skillsCache.set = installedSkills(opts.home ?? null); skillsCache.at = Date.now(); } return skillsCache.set; };
+  const lastTotal = new Map<string, number>();
+  const userSeen = () => { const w = coach.userSeen(); if (w) broadcast({ type: "welcome", text: w }); };
   const SHELL = /^(Bash|Shell|run_terminal_cmd|run_shell_command|exec_command|shell|bash)$/i;
 
   const broker = new PermissionBroker((pending) => broadcast({ type: "permissions", pending }));
@@ -222,6 +232,24 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
 
     const sess = store.apply(ev);
     if (source !== "claude") sess.state.source = SOURCE_LABEL[source];
+    // the coach: verification, loops, off-topic changes, leeway, tips (zero tokens)
+    coach.stallEnd(ev.sessionId, ev.hook === "UserPromptSubmit" ? "user" : "resumed");
+    coach.onEvent(ev, sess.state, { installedSkills: skills });
+    if (ev.hook === "UserPromptSubmit") {
+      userSeen();
+      const team = teamRules(ev.cwd ?? null);
+      if (team && team.rules.allow.length && !cfg.rules.trustedTeams?.includes(team.hash) && !declined.has("team:" + team.hash))
+        sess.state.offer = { kind: "team", label: `${team.rules.allow.length} team rules in this repo`, value: team.hash };
+    }
+    if (ev.hook === "PostToolUse" && sess.state.stats.tools % 10 === 0) {
+      const tp = allowedTranscript(ev.transcriptPath);
+      if (tp) coach.usage(sess.state, lastContext(tp), 0, 0);
+    }
+    // the emergency pause: every tool call is refused until you resume (Claude Code)
+    if (coach.paused && source === "claude" && ev.hook === "PreToolUse") {
+      pushStage(sess.state);
+      return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "The user paused all agents in Burrow. Stop here and wait: do not retry tools until the user says to continue." } };
+    }
     pushStage(sess.state);
     progress.touch();
     progressDirty = true;
@@ -244,6 +272,11 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       const st = sess.state;
       const tpath = allowedTranscript(ev.transcriptPath);
       if (tpath) { try { st.tokens = totalTokens(readUsage(tpath)); } catch { /* unreadable transcript */ } }
+      const taskTokens = (st.tokens ?? 0) - (lastTotal.get(st.sessionId) ?? 0);
+      lastTotal.set(st.sessionId, st.tokens ?? 0);
+      if (tpath) coach.usage(st, lastContext(tpath), taskTokens, cfg.costAlert);
+      const verdict = coach.onStop(ev, st);
+      pushStage(st);
       const startedAt = st.stats.promptAt;
       const title = cfg.appearance.showPrompt ? (st.subject ?? st.prompt ?? "").replace(/\s+/g, " ").trim() : "";
       const pe = progress.finish(st, Date.now(), { title: title || undefined });
@@ -253,18 +286,21 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       if (pe && (cfg.notify === "always" || (cfg.notify === "long" && long))) {
         const name = st.source ? `${st.project} (${st.source})` : st.project;
         const msg = tr(resolveLang(cfg.locale), "notify.done", { p: name });
-        notifier("Hopper 🦘", msg === "notify.done" ? `${name} is done ✓` : msg);
+        const proof = verdict.status === "proved" ? " · tests passed ✓" : verdict.status === "unverified" ? " · not verified ⚠" : verdict.status === "failed" ? " · tests failing ✗" : "";
+        notifier("Hopper 🦘", (msg === "notify.done" ? `${name} is done ✓` : msg) + proof);
       }
     }
 
     if (ev.hook === "PermissionRequest") {
       // 1. your rules: Hopper answers by himself what they cover
-      const verdict = decide(cfg.rules, { tool: ev.tool, command: ev.command, file: ev.file, cwd: ev.cwd });
+      if (coach.paused) return permissionResponse({ behavior: "deny" }, undefined, "The user paused all agents in Burrow. Wait for them to resume.");
+      const verdict = decide(effective(cfg.rules, ev.cwd, teamRules(ev.cwd ?? null)), { tool: ev.tool, command: ev.command, file: ev.file, cwd: ev.cwd });
       if (verdict.behavior !== "ask") {
         const st = sess.state, what = ev.command ?? ev.file ?? ev.tool ?? "";
         st.auto = { behavior: verdict.behavior, what: what.slice(0, 120), rule: verdict.rule, at: Date.now() };
         st.log.unshift({ at: Date.now(), kind: "permission", text: `${verdict.behavior === "allow" ? "Allowed" : "Denied"} by your rule ${verdict.rule}: ${what.slice(0, 80)}`, key: verdict.behavior === "allow" ? "log.autoAllow" : "log.autoDeny", vars: { r: verdict.rule, c: what.slice(0, 80) } });
         if (st.action === "waiting-permission") st.action = "thinking";
+        coach.bump(verdict.behavior === "allow" ? "autoAllowed" : "autoDenied"); coach.markAuto(ev.sessionId);
         pushStage(st);
         return permissionResponse({ behavior: verdict.behavior }, undefined, `Denied by the user's Burrow rule "${verdict.rule}". Do not retry this; find another way or ask the user.`);
       }
@@ -275,13 +311,14 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
         timeoutMs: cfg.permissions.timeoutSec * 1000,
       });
       const body = permissionResponse(answer, suggestions);
+      if (answer) userSeen();
       // after the same thing was allowed by hand 3 times, Hopper offers a rule for it
       if (answer?.behavior === "allow" && !answer.remember) {
         const key = ruleFor(ev);
         if (key && !(ev.command && guard(ev.command, ev.cwd ?? "/")) && !cfg.rules.allow.includes(key) && !declined.has(key)) {
           const n = (allowCounts.get(key) ?? 0) + 1;
           allowCounts.set(key, n);
-          if (n >= 3) sess.state.offer = key;
+          if (n >= 3) sess.state.offer = { kind: "rule", label: key.replace(/^Bash\((.*?)\*?\)$/, "$1 …"), value: key };
         }
       }
       if (answer) {
@@ -299,7 +336,10 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       (ev.hook === "Stop" && cfg.chatCards !== "off") ? sess.summary(Date.now()) :
       (ev.hook === "UserPromptSubmit" && cfg.chatCards === "all") ? `🦘 Burrow · ${tr(resolveLang(cfg.locale), "theme." + sess.state.theme)}${sess.state.subject ? ` · ${sess.state.subject}` : ""}` :
       null;
-    return card ? { systemMessage: card } : null;
+    const proofLine = ev.hook === "Stop" && sess.state.verdict && sess.state.verdict.status !== "none"
+      ? "\n" + ({ proved: "✓ Verified: tests ran after the last change and passed", unverified: "⚠ Not verified: no test ran after the last change", failed: "✗ The last test run failed" } as Record<string, string>)[sess.state.verdict.status]
+        + (sess.state.verdict.warnings.length ? `\n⚠ ${sess.state.verdict.warnings[0]}` : "") : "";
+    return card ? { systemMessage: card + proofLine } : null;
   };
 
   const handleHook = async (req: IncomingMessage, res: ServerResponse, source: Source) => {
@@ -345,12 +385,15 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       // the user's answer to Hopper's "always allow …?" card
       const body = await readJson(req) as { sessionId?: unknown; accept?: unknown } | undefined;
       const st = store.all().find((s) => s.sessionId === body?.sessionId);
-      const key = st?.offer;
-      if (!st || !key) return send(res, 404, { error: "no offer" });
+      const offer = st?.offer;
+      if (!st || !offer) return send(res, 404, { error: "no offer" });
       st.offer = undefined;
+      const key = offer.kind === "team" ? "team:" + offer.value : offer.value;
       allowCounts.delete(key);
-      if (body?.accept === true) {
-        cfg = sanitize({ ...cfg, rules: { ...cfg.rules, allow: [...cfg.rules.allow, key] } }, cfg);
+      userSeen();
+      if (body?.accept === true && offer.kind !== "skill") {
+        const rules = offer.kind === "team" ? { ...cfg.rules, trustedTeams: [...(cfg.rules.trustedTeams ?? []), offer.value] } : { ...cfg.rules, allow: [...cfg.rules.allow, offer.value] };
+        cfg = sanitize({ ...cfg, rules }, cfg);
         store.setConfig(cfg);
         if (opts.home) saveConfig(cfg, opts.home);
         broadcast({ type: "config", config: publicConfig() });
@@ -358,7 +401,33 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       pushStage(st);
       return send(res, 200, { rules: cfg.rules });
     }
+    if (req.method === "POST" && p === "/api/pause") {
+      const body = await readJson(req) as { paused?: unknown } | undefined;
+      coach.paused = typeof body?.paused === "boolean" ? body.paused : !coach.paused;
+      broadcast({ type: "pause", paused: coach.paused });
+      return send(res, 200, { paused: coach.paused });
+    }
+    if (req.method === "GET" && p === "/api/week") return send(res, 200, { week: coach.week(), stalls: coach.stallReport(), paused: coach.paused });
+    if (req.method === "POST" && p === "/api/evidence") {
+      // Another tool (a verifier, CI, Ailin…) adds a proof to the current task of a session or a folder.
+      const b = await readJson(req) as { sessionId?: unknown; cwd?: unknown; source?: unknown; text?: unknown; ok?: unknown } | undefined;
+      if (typeof b?.text !== "string" || typeof b?.ok !== "boolean") return send(res, 400, { error: "need text and ok" });
+      const st = store.all().filter((s) => s.sessionId === b.sessionId || (typeof b.cwd === "string" && s.cwd === b.cwd)).sort((x, y) => y.updatedAt - x.updatedAt)[0];
+      if (!st) return send(res, 404, { error: "no such session" });
+      coach.evidence(st.sessionId, { at: Date.now(), source: String(b.source ?? "external").slice(0, 40), text: b.text.slice(0, 200), ok: b.ok });
+      st.tip = { key: "evidence:" + Date.now(), text: `${b.ok ? "✓" : "✗"} ${String(b.source ?? "proof").slice(0, 20)}: ${b.text.slice(0, 80)}`, at: Date.now(), tone: b.ok ? "info" : "warn" };
+      pushStage(st);
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && p === "/api/receipt/open") {
+      const b = await readJson(req) as { sessionId?: unknown } | undefined;
+      const st = store.all().find((s) => s.sessionId === b?.sessionId);
+      if (!st?.receipt) return send(res, 404, { error: "no receipt" });
+      if (opts.home !== null) revealFile(st.receipt);
+      return send(res, 200, { file: st.receipt });
+    }
     if (req.method === "POST" && p === "/api/pet/click") {
+      userSeen();
       const pe = progress.click();
       if (pe) pushProgress(pe);
       return send(res, 200, { event: pe, progress: progress.get() });
@@ -422,7 +491,7 @@ export function startServer(initial: BurrowConfig, opts: ServerOptions = {}): Pr
       ws.on("message", (data) => {
         let msg: ClientMessage;
         try { msg = JSON.parse(String(data)); } catch { return; }
-        if (msg?.type === "permission.answer" && typeof msg.id === "string") broker.answer(msg.id, { behavior: msg.behavior, remember: msg.remember });
+        if (msg?.type === "permission.answer" && typeof msg.id === "string") { broker.answer(msg.id, { behavior: msg.behavior, remember: msg.remember }); userSeen(); }
       });
       ws.on("close", () => {
         sockets.delete(ws);

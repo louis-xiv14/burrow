@@ -168,7 +168,7 @@ function placeSnow(rect) {
 
 app.whenReady().then(() => {
   // Ctrl+Alt+Y / Ctrl+Alt+N answer a waiting permission request from any app.
-  if (config()?.hotkeys) for (const [keys, kind] of [["Control+Alt+Y", "allow"], ["Control+Alt+N", "deny"]]) {
+  if (config()?.hotkeys) for (const [keys, kind] of [["Control+Alt+Y", "allow"], ["Control+Alt+N", "deny"], ["Control+Alt+P", "pause"]]) {
     try { globalShortcut.register(keys, () => win?.webContents.executeJavaScript(`window.burrowHotkey && window.burrowHotkey('${kind}')`).catch(() => {})); } catch { /* taken by another app */ }
   }
   app.on("will-quit", () => globalShortcut.unregisterAll());

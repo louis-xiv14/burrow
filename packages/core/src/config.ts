@@ -48,6 +48,8 @@ export interface BurrowConfig {
   };
   /** Desktop notification when a task ends: "long" = only for tasks over 45 s. */
   notify: "long" | "always" | "off";
+  /** Warn when one task uses more tokens than this (0 = never). */
+  costAlert: number;
   /** Your permission rules: Hopper answers by himself what they cover, and asks you the rest. */
   rules: Rules;
   /** Unstick agents with no one at the keyboard: stop a hung command, then tell the agent to carry on. */
@@ -110,6 +112,7 @@ export function defaults(): BurrowConfig {
     notify: "long",
     autofix: "on",
     rules: { allow: [], deny: [] },
+    costAlert: 2_000_000,
     scene: "auto",
     snow: "auto",
   };
@@ -154,6 +157,7 @@ export function sanitize(input: unknown, base = defaults()): BurrowConfig {
   if (i.notify === "long" || i.notify === "always" || i.notify === "off") out.notify = i.notify;
   if (i.autofix === "on" || i.autofix === "off") out.autofix = i.autofix;
   if (i.rules !== undefined) out.rules = sanitizeRules(i.rules);
+  if (typeof i.costAlert === "number" && i.costAlert >= 0 && i.costAlert <= 1e9) out.costAlert = Math.round(i.costAlert);
   if ((SCENES as readonly string[]).includes(i.scene)) out.scene = i.scene;
   if (i.pet && typeof i.pet === "object") {
     const pt = i.pet as Record<string, unknown>;

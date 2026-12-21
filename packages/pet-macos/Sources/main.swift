@@ -89,7 +89,7 @@ final class Pet: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             let mods = e.modifierFlags.intersection(.deviceIndependentFlagsMask)
             guard mods.contains(.control), mods.contains(.option), !mods.contains(.command) else { return }
             let key = e.charactersIgnoringModifiers?.lowercased() ?? ""
-            let kind = key == "y" ? "allow" : key == "n" ? "deny" : ""
+            let kind = key == "y" ? "allow" : key == "n" ? "deny" : key == "p" ? "pause" : ""
             guard !kind.isEmpty else { return }
             self.web.evaluateJavaScript("window.burrowHotkey && window.burrowHotkey('\(kind)')")
         }
