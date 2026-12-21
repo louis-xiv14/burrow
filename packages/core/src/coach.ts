@@ -3,6 +3,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { homedir } from "node:os";
 import type { BurrowEvent } from "./events.js";
 import type { StageState } from "./session.js";
 import { loops, offTopic, receipt, repeated, skillFor, verify, type Evidence, type Step, type Verdict } from "./insights.js";
@@ -25,7 +26,7 @@ export class Coach {
   paused = false;
 
   constructor(home: string | null) {
-    this.dir = home ? join(home, ".burrow") : null;
+    this.dir = home;   // Burrow's own folder (~/.burrow)
     if (this.dir) { try { this.days = JSON.parse(readFileSync(join(this.dir, "coach.json"), "utf8")).days ?? {}; } catch { /* first run */ } }
   }
   private save() { if (this.dir) { try { mkdirSync(this.dir, { recursive: true }); writeFileSync(join(this.dir, "coach.json"), JSON.stringify({ days: this.days })); } catch { /* read-only */ } } }
@@ -164,9 +165,9 @@ export function teamRules(cwd: string | null): { rules: Rules; hash: string } | 
   } catch { return null; }
 }
 
-export function installedSkills(home: string | null): Set<string> {
-  if (!home) return new Set();
+export function installedSkills(burrowDir: string | null): Set<string> {
+  if (!burrowDir) return new Set();
   const out = new Set<string>();
-  for (const d of [join(home, ".claude", "skills")]) { try { for (const n of readdirSync(d)) out.add(n); } catch { /* none */ } }
+  for (const d of [join(homedir(), ".claude", "skills")]) { try { for (const n of readdirSync(d)) out.add(n); } catch { /* none */ } }
   return out;
 }
